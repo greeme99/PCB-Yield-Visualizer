@@ -117,37 +117,6 @@ function drawArrowDimension(
   ctx.restore();
 }
 
-function drawDottedGuide(
-  ctx: CanvasRenderingContext2D,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  label: string,
-  color: string,
-  verticalLabel = false
-) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([2, 5]);
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = '800 15px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.save();
-  ctx.translate((x1 + x2) / 2, (y1 + y2) / 2);
-  if (verticalLabel) ctx.rotate(-Math.PI / 2);
-  ctx.fillText(label, 0, -12);
-  ctx.restore();
-  ctx.restore();
-}
-
 const PADDING = 240;
 
 function layoutScale(config: PanelConfig, zoom: number) {
@@ -184,6 +153,10 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   const isDark = theme === 'dark';
   const hasOverflow = result.overflowW > 0 || result.overflowH > 0;
   const labelBackground = isDark ? '#000' : 'rgba(255,255,255,0.92)';
+  // 다크 테마에서도 라이트와 같은 치수선 배치를 쓰고 색만 밝게 바꿔 라벨 겹침을 없앰
+  const partColor = isDark ? '#93c5fd' : '#004cff';
+  const gapColor = isDark ? '#d8b4fe' : '#a855f7';
+  const remainColor = isDark ? '#fbbf24' : '#b45309';
   ctx.fillStyle = isDark ? '#000' : '#f8fafc';
   ctx.fillRect(0, 0, cssW, cssH);
   ctx.fillStyle = isDark ? '#000' : '#e8eef8';
@@ -195,8 +168,8 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   ctx.setLineDash([]);
 
   const loss = config.borderLoss * scale;
-  if (config.borderLoss > 0 && !isDark) {
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+  if (config.borderLoss > 0) {
+    ctx.fillStyle = isDark ? 'rgba(248, 113, 113, 0.45)' : 'rgba(239, 68, 68, 0.32)';
     ctx.fillRect(px, py, panelW, loss);
     ctx.fillRect(px, py + panelH - loss, panelW, loss);
     ctx.fillRect(px, py + loss, loss, Math.max(0, panelH - 2 * loss));
@@ -208,12 +181,6 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   if (isDark) {
     drawArrowDimension(ctx, px, py - 48, px + panelW, py - 48, formatLength(config.panelW, config.unit, { compact: true }), '#e5e7eb');
     drawArrowDimension(ctx, px - 78, py, px - 78, py + panelH, formatLength(config.panelH, config.unit, { compact: true }), '#e5e7eb', true);
-    if (config.borderLoss > 0) {
-      const lossLabel = formatLength(config.borderLoss, config.unit, { compact: true });
-      // D-11: 같은 값의 로스 라벨이 모서리에서 겹치지 않도록 좌측·하단 두 곳에만 표시
-      drawDottedGuide(ctx, px, py + panelH / 2, ux, py + panelH / 2, lossLabel, '#ff2f2f');
-      drawDottedGuide(ctx, px + panelW / 2, py + panelH - loss, px + panelW / 2, py + panelH, lossLabel, '#ff2f2f', true);
-    }
   } else {
     drawDimension(ctx, px, py, px + panelW, py, 72, formatLength(config.panelW, config.unit), '#334155');
     drawDimension(ctx, px, py, px, py + panelH, -84, formatLength(config.panelH, config.unit), '#334155', true);
@@ -264,29 +231,17 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   }
 
   if (result.fit.count > 0) {
-    drawDimension(ctx, ux, uy + result.fit.partH * scale, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 34, formatLength(result.fit.partW, config.unit, { compact: true }), '#004cff', false, labelBackground);
-    drawDimension(ctx, ux + result.fit.partW * scale, uy, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 40, formatLength(result.fit.partH, config.unit, { compact: true }), '#004cff', true, labelBackground);
+    drawDimension(ctx, ux, uy + result.fit.partH * scale, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 34, formatLength(result.fit.partW, config.unit, { compact: true }), partColor, false, labelBackground);
+    drawDimension(ctx, ux + result.fit.partW * scale, uy, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 40, formatLength(result.fit.partH, config.unit, { compact: true }), partColor, true, labelBackground);
     if (config.gap > 0 && result.fit.cols > 1) {
       const gapLabel = formatLength(config.gap, config.unit, { compact: true });
-      drawDimension(ctx, ux + result.fit.partW * scale, py, ux + (result.fit.partW + config.gap) * scale, py, 44, gapLabel, '#a855f7', false, labelBackground);
-      if (isDark) {
-        drawDottedGuide(ctx, ux + result.fit.partW * scale, uy, ux + (result.fit.partW + config.gap) * scale, uy, gapLabel, '#a855f7');
-        drawDottedGuide(ctx, ux, uy + result.fit.partH * scale, ux, uy + (result.fit.partH + config.gap) * scale, gapLabel, '#a855f7', true);
-      }
+      drawDimension(ctx, ux + result.fit.partW * scale, py, ux + (result.fit.partW + config.gap) * scale, py, 44, gapLabel, gapColor, false, labelBackground);
     }
     if (result.remainingW > 0.1) {
-      if (isDark) {
-        drawDottedGuide(ctx, ux + result.usedW * scale, py + panelH, px + panelW - loss, py + panelH, formatLength(result.remainingW, config.unit, { compact: true }), '#f59e0b');
-      } else {
-        drawDimension(ctx, ux + result.usedW * scale, py + panelH, px + panelW - loss, py + panelH, -48, formatLength(result.remainingW, config.unit), '#b45309');
-      }
+      drawDimension(ctx, ux + result.usedW * scale, py + panelH, px + panelW - loss, py + panelH, -48, formatLength(result.remainingW, config.unit), remainColor, false, labelBackground);
     }
     if (result.remainingH > 0.1) {
-      if (isDark) {
-        drawDottedGuide(ctx, px + panelW - loss, uy + result.usedH * scale, px + panelW - loss, py + panelH - loss, formatLength(result.remainingH, config.unit, { compact: true }), '#f59e0b', true);
-      } else {
-        drawDimension(ctx, px + panelW, uy + result.usedH * scale, px + panelW, py + panelH - loss, 48, formatLength(result.remainingH, config.unit), '#b45309', true);
-      }
+      drawDimension(ctx, px + panelW, uy + result.usedH * scale, px + panelW, py + panelH - loss, 48, formatLength(result.remainingH, config.unit), remainColor, true, labelBackground);
     }
   }
 }
