@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasView } from './components/canvas/CanvasView';
-import { Legend } from './components/common/Legend';
 import { ConfigPanel } from './components/forms/ConfigPanel';
 import { OptimizationGuidePanel } from './components/guides/OptimizationGuidePanel';
 import { Header } from './components/layout/Header';
 import { HelpDialog } from './components/layout/HelpDialog';
+import { SidePanelTabs, type SideTab } from './components/layout/SidePanelTabs';
+import { StatusStrip } from './components/layout/StatusStrip';
+import { Glossary } from './components/results/Glossary';
 import { HistoryPresetPanel } from './components/results/HistoryPresetPanel';
 import { ResultSummary } from './components/results/ResultSummary';
 import { calculateOptimizationGuide, calculateYield } from './features/yield-calc/calculate';
@@ -35,6 +37,7 @@ export function App() {
   } = useAppStore();
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [sideTab, setSideTab] = useState<SideTab>('guide');
   const issues = useMemo(() => validateConfig(config), [config]);
   const blocked = hasBlockingIssue(issues);
   // D-01: 입력 오류가 있으면 계산 결과를 쓰지 않고 '배치 불가'로 처리
@@ -55,24 +58,30 @@ export function App() {
 
   return (
     <div className="app-shell">
-      <Header theme={theme} onThemeChange={setTheme} onHelp={() => setHelpOpen(true)} onExport={() => downloadCanvasPng(canvasRef.current)} />
+      <Header
+        config={config}
+        isRotated={result.isRotated}
+        theme={theme}
+        onThemeChange={setTheme}
+        onHelp={() => setHelpOpen(true)}
+        onExport={() => downloadCanvasPng(canvasRef.current)}
+      />
+      <StatusStrip config={config} result={result} />
+      {/* 3단 레이아웃: 입력(왼쪽) · 캔버스(가운데) · 판정 패널(오른쪽) */}
       <main className="layout-grid">
-        <aside className="sidebar">
+        <aside className="sidebar" aria-label="입력">
           <ConfigPanel
             config={config}
             issues={issues}
-            zoom={zoom}
             placementMode={placementMode}
             onChange={setConfig}
             onPlacementModeChange={setPlacementMode}
-            onZoomChange={setZoom}
             onReset={resetConfig}
-            onSavePreset={savePreset}
+            onSavePreset={(name) => {
+              savePreset(name);
+              if (name.trim()) setSideTab('history');
+            }}
           />
-          <ResultSummary config={config} result={result} />
-          <OptimizationGuidePanel guide={guide} config={config} blocked={blocked} rotated={result.isRotated} onApply={setConfig} />
-          <Legend />
-          <HistoryPresetPanel history={history} presets={presets} onApply={applyConfig} />
         </aside>
         <CanvasView
           config={config}
@@ -86,6 +95,16 @@ export function App() {
           onMousePointChange={setMousePoint}
           onCanvasReady={(canvas) => { canvasRef.current = canvas; }}
         />
+        <aside className="sidebar side-panel" aria-label="판정 패널">
+          <ResultSummary config={config} result={result} />
+          <SidePanelTabs active={sideTab} onChange={setSideTab}>
+            {sideTab === 'guide' && (
+              <OptimizationGuidePanel guide={guide} config={config} blocked={blocked} rotated={result.isRotated} currentCount={result.fit.count} onApply={setConfig} />
+            )}
+            {sideTab === 'history' && <HistoryPresetPanel history={history} presets={presets} onApply={applyConfig} />}
+            {sideTab === 'glossary' && <Glossary />}
+          </SidePanelTabs>
+        </aside>
       </main>
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>

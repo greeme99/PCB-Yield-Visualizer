@@ -1,4 +1,5 @@
-import { Maximize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
+import { Layers, Maximize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
+import { Legend } from '../common/Legend';
 import { useEffect, useRef, useState } from 'react';
 import { canvasToPanelMm, renderLayout } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
@@ -23,6 +24,7 @@ export function CanvasView(props: Props) {
   const [isPanning, setIsPanning] = useState(false);
   // D-11: 마우스가 캔버스 밖이면 수동 미리보기 박스를 (0,0)에 그리지 않음
   const [hovering, setHovering] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
   const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint);
   const panStart = useRef({ x: 0, y: 0, left: 0, top: 0 });
 
@@ -43,21 +45,6 @@ export function CanvasView(props: Props) {
 
   return (
     <section className="canvas-shell">
-      <div className="canvas-toolbar">
-        <div className="toolbar">
-          <button className="icon-button" title="전체 보기" onClick={fitView}><Maximize2 size={16} /></button>
-          <button className="icon-button" title="100% 보기" onClick={() => props.onZoomChange(1)}><RotateCcw size={16} /></button>
-          <button className="icon-button" title="축소" onClick={() => props.onZoomChange(props.zoom - 0.1)}><Minus size={16} /></button>
-          <button className="icon-button" title="확대" onClick={() => props.onZoomChange(props.zoom + 0.1)}><Plus size={16} /></button>
-        </div>
-        <div className="segmented">
-          <button className={`button ${props.placementMode === 'auto' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('auto')}>자동</button>
-          <button className={`button ${props.placementMode === 'manual' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('manual')}>
-            <Move size={14} />
-            수동
-          </button>
-        </div>
-      </div>
       <div
         className="canvas-viewport"
         ref={viewportRef}
@@ -90,6 +77,45 @@ export function CanvasView(props: Props) {
       >
         <div className="canvas-inner">
           <canvas ref={canvasRef} />
+        </div>
+      </div>
+      {/* 캔버스 하단 플로팅 툴바: 보기·배율·배열 방식·범례 */}
+      <div className="canvas-toolbar floating-toolbar" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="toolbar">
+          <button className="icon-button" title="전체 보기" aria-label="전체 보기" onClick={fitView}><Maximize2 size={16} /></button>
+          <button className="icon-button" title="100% 보기" aria-label="100% 보기" onClick={() => props.onZoomChange(1)}><RotateCcw size={16} /></button>
+          <button className="icon-button" title="축소" aria-label="축소" onClick={() => props.onZoomChange(props.zoom - 0.1)}><Minus size={16} /></button>
+          <label className="zoom-control">
+            <span className="mini-label">배율 {Math.round(props.zoom * 100)}%</span>
+            <input
+              className="zoom-slider"
+              type="range"
+              min={50}
+              max={300}
+              step={10}
+              value={Math.round(props.zoom * 100)}
+              onChange={(event) => props.onZoomChange(Number(event.target.value) / 100)}
+            />
+          </label>
+          <button className="icon-button" title="확대" aria-label="확대" onClick={() => props.onZoomChange(props.zoom + 0.1)}><Plus size={16} /></button>
+        </div>
+        <div className="segmented">
+          <button className={`button ${props.placementMode === 'auto' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('auto')}>자동</button>
+          <button className={`button ${props.placementMode === 'manual' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('manual')}>
+            <Move size={14} />
+            수동
+          </button>
+        </div>
+        <div className="legend-toggle">
+          <button className={`button ${legendOpen ? 'active' : ''}`} aria-expanded={legendOpen} onClick={() => setLegendOpen((open) => !open)}>
+            <Layers size={14} />
+            범례
+          </button>
+          {legendOpen && (
+            <div className="legend-popover">
+              <Legend />
+            </div>
+          )}
         </div>
       </div>
       <div className="statusbar">

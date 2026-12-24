@@ -9,6 +9,8 @@ interface Props {
   blocked?: boolean;
   /** 현재 배치가 90도 회전인지. 회전 시 제품 W가 세로 방향 수량을 결정함 */
   rotated?: boolean;
+  /** 현재 배치 수량(제안 수량과 비교 표시용) */
+  currentCount?: number;
   onApply: (patch: Partial<PanelConfig>) => void;
 }
 
@@ -17,9 +19,11 @@ function GuideAction({
   item,
   field,
   config,
+  currentCount,
   onApply
 }: {
   title: string;
+  currentCount?: number;
   item: OptimizationItem | null;
   field: 'partW' | 'partH';
   config: PanelConfig;
@@ -43,12 +47,17 @@ function GuideAction({
         <span>{formatLength(item.value, config.unit)} ({deltaLabel})</span>
         <ArrowDownToLine size={15} />
       </button>
-      <div className="muted mt-2">예상 수량 {item.count} PCS{item.rotates ? ' · 회전 전환' : ''}</div>
+      <div className="muted mt-2">
+        {currentCount !== undefined && item.count !== currentCount
+          ? <>수량 {currentCount} → {item.count} PCS <span className="guide-delta">(+{item.count - currentCount})</span></>
+          : <>예상 수량 {item.count} PCS (유지)</>}
+        {item.rotates ? ' · 회전 전환' : ''}
+      </div>
     </div>
   );
 }
 
-export function OptimizationGuidePanel({ guide, config, blocked = false, rotated = false, onApply }: Props) {
+export function OptimizationGuidePanel({ guide, config, blocked = false, rotated = false, currentCount, onApply }: Props) {
   // D-09: 90도 회전 배치에서는 제품 W가 원판 세로 방향에 놓이므로 가로/세로 문구를 바꿔 표시
   const wAxis = rotated ? '세로' : '가로';
   const hAxis = rotated ? '가로' : '세로';
@@ -74,10 +83,10 @@ export function OptimizationGuidePanel({ guide, config, blocked = false, rotated
           <div className="mini-label">현재 제품 크기</div>
           <strong>{formatLength(config.partW, config.unit)} x {formatLength(config.partH, config.unit)}</strong>
         </div>
-        <GuideAction title={`${wAxis} 1줄 추가 가능 (제품 W)`} item={guide.widthAdd} field="partW" config={config} onApply={onApply} />
-        <GuideAction title={`${wAxis} 수량 한계 (제품 W)`} item={guide.widthLimit} field="partW" config={config} onApply={onApply} />
-        <GuideAction title={`${hAxis} 1줄 추가 가능 (제품 H)`} item={guide.heightAdd} field="partH" config={config} onApply={onApply} />
-        <GuideAction title={`${hAxis} 수량 한계 (제품 H)`} item={guide.heightLimit} field="partH" config={config} onApply={onApply} />
+        <GuideAction title={`${wAxis} 1줄 추가 가능 (제품 W)`} item={guide.widthAdd} field="partW" config={config} currentCount={currentCount} onApply={onApply} />
+        <GuideAction title={`${wAxis} 수량 한계 (제품 W)`} item={guide.widthLimit} field="partW" config={config} currentCount={currentCount} onApply={onApply} />
+        <GuideAction title={`${hAxis} 1줄 추가 가능 (제품 H)`} item={guide.heightAdd} field="partH" config={config} currentCount={currentCount} onApply={onApply} />
+        <GuideAction title={`${hAxis} 수량 한계 (제품 H)`} item={guide.heightLimit} field="partH" config={config} currentCount={currentCount} onApply={onApply} />
       </div>
     </section>
   );

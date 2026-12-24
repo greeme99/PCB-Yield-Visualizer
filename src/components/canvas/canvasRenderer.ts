@@ -234,6 +234,23 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
     }
   }
 
+  // 캔버스 콜아웃: 수동 배열이 유효영역을 넘친 양을 바로 옆에 표시
+  if (hasOverflow) {
+    ctx.save();
+    ctx.font = '800 13px Inter, system-ui, sans-serif';
+    const callouts: [string, number, number][] = [];
+    if (result.overflowW > 0) callouts.push([`가로 초과 ${formatLength(result.overflowW, config.unit, { compact: true })}`, px + panelW + 8, py + 18]);
+    if (result.overflowH > 0) callouts.push([`세로 초과 ${formatLength(result.overflowH, config.unit, { compact: true })}`, px + 8, py + panelH + 22]);
+    callouts.forEach(([text, x, y]) => {
+      const w = ctx.measureText(text).width + 14;
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(x, y - 15, w, 22);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, x + 7, y);
+    });
+    ctx.restore();
+  }
+
   if (placementMode === 'manual' && mousePoint) {
     const mX = (mousePoint.x - ux) / scale;
     const mY = (mousePoint.y - uy) / scale;
