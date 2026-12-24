@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 현재 버전은 ubuntu 26.04 미지원
     steps:
       - name: Checkout
         uses: actions/checkout@v4
