@@ -1,5 +1,5 @@
 import { DEFAULT_CONFIG } from '../yield-calc/calculate';
-import type { PanelConfig, ThemeMode } from '../yield-calc/types';
+import type { PanelConfig, PlacementMode, ThemeMode } from '../yield-calc/types';
 
 const CONFIG_KEY = 'pcb-yield:last-config';
 const THEME_KEY = 'pcb-yield:theme';
@@ -12,6 +12,8 @@ export interface SavedRun {
   config: PanelConfig;
   count: number;
   efficiency: number;
+  /** 저장 당시 배열 방식(이전 이력에는 없을 수 있음) */
+  placementMode?: PlacementMode;
 }
 
 export interface SavedPreset {

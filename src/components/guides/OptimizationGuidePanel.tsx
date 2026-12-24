@@ -5,6 +5,10 @@ import type { OptimizationGuide, OptimizationItem, PanelConfig } from '../../fea
 interface Props {
   guide: OptimizationGuide;
   config: PanelConfig;
+  /** 입력 오류가 있으면 가이드를 보여 주지 않음 */
+  blocked?: boolean;
+  /** 현재 배치가 90도 회전인지. 회전 시 제품 W가 세로 방향 수량을 결정함 */
+  rotated?: boolean;
   onApply: (patch: Partial<PanelConfig>) => void;
 }
 
@@ -30,7 +34,8 @@ function GuideAction({
     );
   }
   const sign = item.delta > 0 ? '+' : item.delta < 0 ? '-' : '';
-  const deltaLabel = `${sign}${formatLength(Math.abs(item.delta), config.unit)}`;
+  // D-09: 변화량이 0이면 "(0 mm)" 대신 현재 값이 한계임을 표시
+  const deltaLabel = item.delta === 0 ? '현재 값' : `${sign}${formatLength(Math.abs(item.delta), config.unit)}`;
   return (
     <div className="guide-card">
       <div className="mini-label">{title}</div>
@@ -38,12 +43,26 @@ function GuideAction({
         <span>{formatLength(item.value, config.unit)} ({deltaLabel})</span>
         <ArrowDownToLine size={15} />
       </button>
-      <div className="muted mt-2">예상 수량 {item.count} PCS</div>
+      <div className="muted mt-2">예상 수량 {item.count} PCS{item.rotates ? ' · 회전 전환' : ''}</div>
     </div>
   );
 }
 
-export function OptimizationGuidePanel({ guide, config, onApply }: Props) {
+export function OptimizationGuidePanel({ guide, config, blocked = false, rotated = false, onApply }: Props) {
+  // D-09: 90도 회전 배치에서는 제품 W가 원판 세로 방향에 놓이므로 가로/세로 문구를 바꿔 표시
+  const wAxis = rotated ? '세로' : '가로';
+  const hAxis = rotated ? '가로' : '세로';
+  if (blocked) {
+    return (
+      <section className="panel">
+        <h2 className="section-title">
+          <Gauge size={16} />
+          최적화 사이즈 가이드
+        </h2>
+        <div className="placeholder muted">입력 오류를 고치면 추천 크기가 표시됩니다.</div>
+      </section>
+    );
+  }
   return (
     <section className="panel">
       <h2 className="section-title">
@@ -55,10 +74,10 @@ export function OptimizationGuidePanel({ guide, config, onApply }: Props) {
           <div className="mini-label">현재 제품 크기</div>
           <strong>{formatLength(config.partW, config.unit)} x {formatLength(config.partH, config.unit)}</strong>
         </div>
-        <GuideAction title="가로 1줄 추가 가능" item={guide.widthAdd} field="partW" config={config} onApply={onApply} />
-        <GuideAction title="가로 수량 한계" item={guide.widthLimit} field="partW" config={config} onApply={onApply} />
-        <GuideAction title="세로 1줄 추가 가능" item={guide.heightAdd} field="partH" config={config} onApply={onApply} />
-        <GuideAction title="세로 수량 한계" item={guide.heightLimit} field="partH" config={config} onApply={onApply} />
+        <GuideAction title={`${wAxis} 1줄 추가 가능 (제품 W)`} item={guide.widthAdd} field="partW" config={config} onApply={onApply} />
+        <GuideAction title={`${wAxis} 수량 한계 (제품 W)`} item={guide.widthLimit} field="partW" config={config} onApply={onApply} />
+        <GuideAction title={`${hAxis} 1줄 추가 가능 (제품 H)`} item={guide.heightAdd} field="partH" config={config} onApply={onApply} />
+        <GuideAction title={`${hAxis} 수량 한계 (제품 H)`} item={guide.heightLimit} field="partH" config={config} onApply={onApply} />
       </div>
     </section>
   );

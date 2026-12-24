@@ -46,6 +46,8 @@ export interface OptimizationItem {
   value: number;
   delta: number;
   count: number;
+  /** 이 값으로 바꾸면 자동 회전 방향이 바뀌는지 여부 */
+  rotates?: boolean;
 }
 
 export interface OptimizationGuide {

@@ -4,9 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * PCB Yield Visualizer E2E 시나리오 30건 (정상 14 · 예외 8 · 경계 8)
  *
  * 시나리오 ID는 검증 보고서(2026-12-25)의 표와 같습니다.
- * test.fail(...)로 표시한 9건은 현재 알려진 결함(D-xx) 때문에 실패가 "예상"되는 케이스입니다.
- * 결함을 고치면 해당 테스트가 통과하면서 "expected to fail" 오류가 나므로,
- * 그때 test.fail 줄을 지우면 정상 회귀 테스트로 전환됩니다.
+ * 처음에는 알려진 결함(D-01~D-07) 9건을 test.fail로 표시했으나,
+ * 결함 수정 후 모두 정상 회귀 테스트로 전환했습니다.
  */
 
 // ---------- 공통 헬퍼 ----------
@@ -168,14 +167,12 @@ test.describe('예외 흐름', () => {
   });
 
   test('E-02 GAP 음수는 계산을 막아야 함', async ({ page }) => {
-    test.fail(true, 'D-01: 입력 오류가 있어도 계산이 계속됨');
     await input(page, GAP).fill('-1');
     await expect(messages(page)).toContainText('제품 간격은 0 이상');
     await expect(badge(page)).toHaveText('배치 불가', { timeout: 2000 });
   });
 
   test('E-03 제품 최소치 미만은 계산을 막아야 함', async ({ page }) => {
-    test.fail(true, 'D-01: 입력 오류가 있어도 계산이 계속됨');
     await input(page, W).fill('5');
     await expect(messages(page)).toContainText('제품 W는 10mm 이상');
     await expect(badge(page)).toHaveText('배치 불가', { timeout: 2000 });
@@ -189,22 +186,20 @@ test.describe('예외 흐름', () => {
   });
 
   test('E-05 수동 배열 초과 시 수율이 100%를 넘지 않아야 함', async ({ page }) => {
-    test.fail(true, 'D-03: 초과 배열의 수율이 120%로 표시됨');
     await page.getByRole('button', { name: '수동 고정' }).click();
     await input(page, /^수동 가로 수량/).fill('5');
     await expect(badge(page)).toHaveText('배치 불가');
-    const simple = parseFloat((await result(page, '단순 수율').textContent()) ?? '0');
-    expect(simple).toBeLessThanOrEqual(100);
+    // 넘치는 배열은 수율을 계산하지 않고 "—"로 표시
+    await expect(result(page, '단순 수율')).toHaveText('—');
+    await expect(result(page, '실공정 수율')).toHaveText('—');
   });
 
   test('E-06 입력칸을 비우면 0으로 계산하지 않아야 함', async ({ page }) => {
-    test.fail(true, 'D-02: 빈 칸이 0으로 저장되어 1984 PCS로 계산됨');
     await input(page, W).fill('');
     await expect(result(page, '총 수량')).toHaveText('16 PCS', { timeout: 2000 });
   });
 
   test('E-07 도움말 표시', async ({ page }) => {
-    test.fail(true, 'D-07: 도움말 버튼에 동작이 없음');
     await page.getByRole('button', { name: '도움말' }).click();
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2000 });
   });
@@ -240,18 +235,15 @@ test.describe('경계 흐름', () => {
   });
 
   test('B-04 높은 수율이 낮은 수율보다 나쁜 상태로 표시되지 않아야 함', async ({ page }) => {
-    test.fail(true, 'D-05: 수율 90% 초과 시 "주의 필요" 표시. 판정 기준 사양 확인 필요');
     await expect(badge(page)).not.toHaveText('주의 필요', { timeout: 2000 });
   });
 
   test('B-05 mm 소수 입력(GAP 1.5)', async ({ page }) => {
-    test.fail(true, 'D-04: 입력칸이 정수로 다시 그려져 1.5가 2로 보임');
     await typeLikeUser(page, GAP, '1.5');
     await expect(input(page, GAP)).toHaveValue('1.5', { timeout: 2000 });
   });
 
   test('B-06 inch 소수 입력(9.7)', async ({ page }) => {
-    test.fail(true, 'D-04: 키 입력마다 소수 3자리로 다시 그려져 9.001로 들어감');
     await select(page, /^단위/).selectOption('inch');
     await typeLikeUser(page, H, '9.7');
     await expect(input(page, H)).toHaveValue(/^9\.70*$/, { timeout: 2000 });
@@ -266,7 +258,6 @@ test.describe('경계 흐름', () => {
   });
 
   test('B-08 새로고침만으로 이력이 늘지 않아야 함', async ({ page }) => {
-    test.fail(true, 'D-06: 로드할 때마다 같은 조건 이력이 추가됨');
     await waitHistory(page);
     const before = await historyRows(page).count();
     await page.reload();

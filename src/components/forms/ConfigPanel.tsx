@@ -1,5 +1,6 @@
 import { RotateCcw, Save } from 'lucide-react';
-import { displayPrecision, fromDisplayLength, inputStep, toDisplayLength } from '../../features/yield-calc/units';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { formatInputValue, fromDisplayLength, inputStep, toDisplayLength } from '../../features/yield-calc/units';
 import type { PanelConfig, PlacementMode } from '../../features/yield-calc/types';
 import type { ValidationIssue } from '../../features/validation/validate';
 
@@ -15,6 +16,40 @@ interface ConfigPanelProps {
   onSavePreset: (name: string) => void;
 }
 
+/**
+ * D-02·D-04: 입력 중인 문자열을 그대로 유지한다.
+ * - 빈 칸이나 숫자가 아닌 값은 저장하지 않는다(0으로 계산되지 않음).
+ * - 매 키 입력마다 소수 자릿수로 다시 그리지 않아 1.5, 9.7 같은 소수를 자연스럽게 입력할 수 있다.
+ * - 포커스가 빠지면 저장된 값으로 표시를 정리한다.
+ */
+function useDraftNumber(display: string, commit: (value: number) => void) {
+  const [draft, setDraft] = useState(display);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setDraft(display);
+  }, [display, focused]);
+
+  return {
+    value: focused ? draft : display,
+    onFocus: () => {
+      setDraft(display);
+      setFocused(true);
+    },
+    onBlur: () => {
+      setFocused(false);
+      setDraft(display);
+    },
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      const text = event.target.value;
+      setDraft(text);
+      if (text.trim() === '') return;
+      const value = Number(text);
+      if (Number.isFinite(value)) commit(value);
+    }
+  };
+}
+
 function LengthField({
   label,
   valueMm,
@@ -28,8 +63,7 @@ function LengthField({
   unit: PanelConfig['unit'];
   onChange: (valueMm: number) => void;
 }) {
-  const precision = displayPrecision(unit);
-  const displayValue = toDisplayLength(valueMm, unit).toFixed(precision);
+  const draft = useDraftNumber(formatInputValue(valueMm, unit), (value) => onChange(fromDisplayLength(value, unit)));
   return (
     <div className="field">
       <label>{label}</label>
@@ -38,31 +72,18 @@ function LengthField({
         type="number"
         min={toDisplayLength(minMm, unit)}
         step={inputStep(unit)}
-        value={displayValue}
-        onChange={(event) => {
-          const value = Number(event.target.value);
-          if (Number.isFinite(value)) onChange(fromDisplayLength(value, unit));
-        }}
+        {...draft}
       />
     </div>
   );
 }
 
 function CountField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const draft = useDraftNumber(String(value), (next) => onChange(Math.max(0, Math.floor(next))));
   return (
     <div className="field">
       <label>{label}</label>
-      <input
-        className="input"
-        type="number"
-        min={0}
-        step={1}
-        value={value}
-        onChange={(event) => {
-          const value = Number(event.target.value);
-          if (Number.isFinite(value)) onChange(Math.max(0, Math.floor(value)));
-        }}
-      />
+      <input className="input" type="number" min={0} step={1} {...draft} />
     </div>
   );
 }
@@ -138,14 +159,14 @@ export function ConfigPanel({
       {issues.length > 0 && (
         <div className="mt-3 grid gap-2">
           {issues.map((issue) => (
-            <div className="message" key={`${issue.field}-${issue.message}`}>{issue.message}</div>
+            <div className={`message message-${issue.severity}`} role={issue.severity === 'error' ? 'alert' : 'status'} key={`${issue.field}-${issue.message}`}>{issue.message}</div>
           ))}
         </div>
       )}
 
       <details className="mt-3">
         <summary className="mini-label">고급 공정 옵션</summary>
-        <div className="placeholder mt-2 muted">비대칭 여백, 툴링홀, V-cut, 금지구역 확장을 위한 진입 구조가 준비되어 있습니다.</div>
+        <div className="placeholder mt-2 muted"><span className="soon-badge">준비 중</span> 비대칭 여백, 툴링홀, V-cut, 금지구역 확장을 위한 진입 구조가 준비되어 있습니다.</div>
       </details>
 
       <div className="toolbar mt-3">
