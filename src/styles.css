@@ -340,9 +340,11 @@ button, input, select {
 }
 
 .canvas-shell {
-  min-height: calc(100vh - 136px);
+  /* 캔버스가 커져도 하단 툴바·상태바가 화면 안에 보이도록 높이를 고정하고 캔버스만 스크롤 */
+  height: calc(100vh - 136px);
+  min-height: 480px;
   display: grid;
-  grid-template-rows: minmax(420px, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   overflow: hidden;
 }
 
@@ -406,7 +408,8 @@ button, input, select {
   }
 
   .canvas-shell {
-    min-height: 520px;
+    height: 560px;
+    min-height: 0;
   }
 
   .sidebar {
@@ -678,4 +681,19 @@ button, input, select {
 .guide-delta {
   font-weight: 800;
   color: var(--success);
+}
+
+.canvas-viewport {
+  min-height: 0;
+}
+
+/* 결과·가이드 보조 문구 크기 통일 */
+.placeholder,
+.guide-card {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guide-action {
+  font-size: 12px;
 }

@@ -139,7 +139,7 @@ export function ConfigPanel({
       <fieldset className="form-group">
         <legend className="group-title">원판</legend>
         <div className="form-grid">
-          <div className="field">
+          <div className="field full">
             <label>원판 규격</label>
             <select id="cfg-panel-preset" className="select" value={config.panelPreset} onChange={(event) => onChange({ panelPreset: event.target.value as PanelConfig['panelPreset'] })}>
               <option value="1000x1000">1000 x 1000 (레귤러)</option>
@@ -147,7 +147,7 @@ export function ConfigPanel({
               <option value="custom">직접 입력</option>
             </select>
           </div>
-          <div className="field">
+          <div className="field full">
             <label>단위</label>
             <select id="cfg-unit" className="select" value={config.unit} onChange={(event) => onChange({ unit: event.target.value as PanelConfig['unit'] })}>
               <option value="mm">mm</option>
