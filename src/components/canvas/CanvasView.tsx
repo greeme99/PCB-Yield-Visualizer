@@ -1,7 +1,7 @@
 import { Layers, Maximize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
 import { Legend } from '../common/Legend';
 import { useEffect, useRef, useState } from 'react';
-import { canvasToPanelMm, renderLayout } from './canvasRenderer';
+import { canvasToPanelMm, renderLayout, type ViewSize } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
 
@@ -25,14 +25,28 @@ export function CanvasView(props: Props) {
   // D-11: 마우스가 캔버스 밖이면 수동 미리보기 박스를 (0,0)에 그리지 않음
   const [hovering, setHovering] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
-  const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint);
+  // 가운데 캔버스 영역 크기를 따라가 100% 배율에서 원판 전체가 한 화면에 보이도록 함
+  const [view, setView] = useState<ViewSize | undefined>(undefined);
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const update = () => {
+      const next = { width: Math.round(el.clientWidth - 44), height: Math.round(el.clientHeight - 44) };
+      setView((prev) => (prev && prev.width === next.width && prev.height === next.height ? prev : next));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint, view);
   const panStart = useRef({ x: 0, y: 0, left: 0, top: 0 });
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    renderLayout({ canvas: canvasRef.current, ...props, mousePoint: hovering ? props.mousePoint : null });
+    renderLayout({ canvas: canvasRef.current, ...props, view, mousePoint: hovering ? props.mousePoint : null });
     props.onCanvasReady(canvasRef.current);
-  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering]);
+  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering, view]);
 
   const fitView = () => {
     props.onZoomChange(1);

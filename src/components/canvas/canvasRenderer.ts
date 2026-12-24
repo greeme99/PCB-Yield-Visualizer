@@ -2,6 +2,8 @@ import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../f
 import { formatLength } from '../../features/yield-calc/units';
 
 export interface RenderOptions {
+  /** 캔버스 영역 크기(맞춤 배율 계산용) */
+  view?: ViewSize;
   canvas: HTMLCanvasElement;
   config: PanelConfig;
   result: YieldResult;
@@ -119,24 +121,34 @@ function drawArrowDimension(
 
 const PADDING = 240;
 
-function layoutScale(config: PanelConfig, zoom: number) {
-  const viewportBase = 880;
-  return Math.max(0.12, Math.min((viewportBase - PADDING) / config.panelW, (760 - PADDING) / config.panelH)) * zoom;
+/** 캔버스를 그릴 화면 영역 크기. 없으면 예전 기준(880 x 760)을 씀 */
+export interface ViewSize {
+  width: number;
+  height: number;
+}
+
+const DEFAULT_VIEW: ViewSize = { width: 880, height: 760 };
+
+function layoutScale(config: PanelConfig, zoom: number, view: ViewSize = DEFAULT_VIEW) {
+  // 100% 배율 = 원판 전체가 캔버스 영역 안에 들어오는 크기
+  const w = Math.max(view.width, 360);
+  const h = Math.max(view.height, 360);
+  return Math.max(0.12, Math.min((w - PADDING) / config.panelW, (h - PADDING) / config.panelH)) * zoom;
 }
 
 /** D-11: 캔버스 픽셀 좌표를 원판 좌상단 기준 mm 좌표로 변환 */
-export function canvasToPanelMm(config: PanelConfig, zoom: number, point: { x: number; y: number }) {
-  const scale = layoutScale(config, zoom);
+export function canvasToPanelMm(config: PanelConfig, zoom: number, point: { x: number; y: number }, view?: ViewSize) {
+  const scale = layoutScale(config, zoom, view);
   return { x: (point.x - PADDING / 2) / scale, y: (point.y - PADDING / 2) / scale };
 }
 
-export function renderLayout({ canvas, config, result, zoom, placementMode, mousePoint, theme }: RenderOptions) {
+export function renderLayout({ canvas, config, result, zoom, placementMode, mousePoint, theme, view }: RenderOptions) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   const dpr = window.devicePixelRatio || 1;
   const padding = PADDING;
-  const scale = layoutScale(config, zoom);
+  const scale = layoutScale(config, zoom, view);
   const cssW = config.panelW * scale + padding;
   const cssH = config.panelH * scale + padding;
   canvas.width = Math.ceil(cssW * dpr);
