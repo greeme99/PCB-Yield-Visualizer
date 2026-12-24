@@ -1,8 +1,11 @@
 import { Download, HelpCircle, Moon, Palette, Sun } from 'lucide-react';
-import type { ThemeMode } from '../../features/yield-calc/types';
+import type { PanelConfig, ThemeMode } from '../../features/yield-calc/types';
+import { formatLength } from '../../features/yield-calc/units';
 import { themeLabels } from '../../features/theme/themes';
 
 interface HeaderProps {
+  config: PanelConfig;
+  isRotated: boolean;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onExport: () => void;
@@ -15,12 +18,33 @@ const themeIcons: Record<ThemeMode, JSX.Element> = {
   blueGray: <Palette size={15} />
 };
 
-export function Header({ theme, onThemeChange, onExport, onHelp }: HeaderProps) {
+const rotateChip: Record<PanelConfig['rotateMode'], string> = { auto: '회전 자동', '0': '정방향 고정', '90': '90도 고정' };
+
+/** 칩을 누르면 해당 설정칸으로 이동 */
+const focusField = (id: string) => {
+  const el = document.getElementById(id);
+  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el?.focus();
+};
+
+export function Header({ config, isRotated, theme, onThemeChange, onExport, onHelp }: HeaderProps) {
+  const panelText = config.panelPreset === 'custom'
+    ? `원판 ${formatLength(config.panelW, config.unit)} x ${formatLength(config.panelH, config.unit)}`
+    : `원판 ${config.panelPreset.replace('x', ' x ')}`;
   return (
     <header className="app-header">
-      <div>
-        <h1 className="app-title">PCB Panel Yield Visualizer</h1>
-        <div className="app-subtitle">패널 배열 수량, 수율, 잔여 공간 실시간 분석</div>
+      <div className="header-brand">
+        <div>
+          <h1 className="app-title">PCB Panel Yield Visualizer</h1>
+          <div className="app-subtitle">패널 배열 수량, 수율, 잔여 공간 실시간 분석</div>
+        </div>
+        <div className="header-chips" aria-label="현재 조건">
+          <button className="chip" title="원판 규격 설정으로 이동" onClick={() => focusField('cfg-panel-preset')}>{panelText}</button>
+          <button className="chip" title="단위 설정으로 이동" onClick={() => focusField('cfg-unit')}>단위 {config.unit}</button>
+          <button className="chip" title="회전 옵션 설정으로 이동" onClick={() => focusField('cfg-rotate')}>
+            {rotateChip[config.rotateMode]}{config.rotateMode === 'auto' ? ` · ${isRotated ? '90도' : '정방향'}` : ''}
+          </button>
+        </div>
       </div>
       <div className="header-actions">
         <div className="segmented" role="group" aria-label="화면모드">

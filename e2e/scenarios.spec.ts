@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * PCB Yield Visualizer E2E 시나리오 30건 (정상 14 · 예외 8 · 경계 8)
+ * PCB Yield Visualizer E2E 시나리오 35건 (정상 14 · 화면 구성 5 · 예외 8 · 경계 8)
  *
  * 시나리오 ID는 검증 보고서(2026-12-25)의 표와 같습니다.
  * 처음에는 알려진 결함(D-01~D-07) 9건을 test.fail로 표시했으나,
@@ -43,6 +43,9 @@ async function typeLikeUser(page: Page, label: RegExp, text: string) {
   await el.press('ControlOrMeta+a');
   await el.pressSequentially(text, { delay: 50 });
 }
+
+/** 오른쪽 판정 패널의 탭 열기(가이드 / 이력·프리셋 / 용어·계산식) */
+const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
 
 /** 이력은 조건 변경 0.7초 후 저장되므로 그보다 조금 더 기다림 */
 const waitHistory = (page: Page) => page.waitForTimeout(1000);
@@ -130,6 +133,7 @@ test.describe('정상 흐름', () => {
     await waitHistory(page);
     await input(page, W).fill('245');
     await waitHistory(page);
+    await openTab(page, '이력·프리셋');
     await historyRows(page).filter({ hasText: '200 mm x 245 mm' }).first().click();
     await expect(input(page, W)).toHaveValue('200');
   });
@@ -153,6 +157,44 @@ test.describe('정상 흐름', () => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'PNG 저장' }).click();
     expect((await download).suggestedFilename()).toBe('PCB_Layout.png');
+  });
+});
+
+// ---------- 화면 구성 (L): 3단 레이아웃 개편 ----------
+
+test.describe('화면 구성', () => {
+  test('L-01 입력·캔버스·판정 패널 3단과 상태 스트립', async ({ page }) => {
+    await expect(page.getByRole('complementary', { name: '입력' })).toBeVisible();
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.getByRole('complementary', { name: '판정 패널' })).toBeVisible();
+    const strip = page.locator('.status-strip');
+    await expect(strip).toContainText('정상 계산');
+    await expect(strip).toContainText('16 PCS');
+    await expect(strip).toContainText('4 x 4');
+  });
+
+  test('L-02 헤더 칩이 현재 조건을 보여 주고 누르면 해당 칸으로 이동', async ({ page }) => {
+    await page.getByRole('button', { name: '단위 mm' }).click();
+    await expect(select(page, /^단위/)).toBeFocused();
+    await select(page, /^회전 옵션/).selectOption('90');
+    await expect(page.getByRole('button', { name: '90도 고정' })).toBeVisible();
+  });
+
+  test('L-03 오류는 해당 입력칸 바로 아래에 표시', async ({ page }) => {
+    await input(page, GAP).fill('-1');
+    await expect(field(page, GAP).locator('.message')).toContainText('제품 간격은 0 이상');
+    await expect(input(page, GAP)).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('L-04 판정 패널 탭 전환과 범례 표시', async ({ page }) => {
+    await openTab(page, '용어·계산식');
+    await expect(page.getByText('제품 면적 합 ÷ 유효영역 면적 × 100')).toBeVisible();
+    await page.getByRole('button', { name: '범례' }).click();
+    await expect(page.locator('.legend-popover')).toContainText('외곽 로스');
+  });
+
+  test('L-05 가이드 카드에 현재 대비 늘어나는 수량 표시', async ({ page }) => {
+    await expect(page.locator('.guide-card').filter({ hasText: '가로 1줄 추가 가능' })).toContainText('16 → 20 PCS');
   });
 });
 
@@ -254,14 +296,18 @@ test.describe('경계 흐름', () => {
       await input(page, W).fill(String(w));
       await waitHistory(page);
     }
+    await openTab(page, '이력·프리셋');
     await expect(historyRows(page)).toHaveCount(8);
   });
 
   test('B-08 새로고침만으로 이력이 늘지 않아야 함', async ({ page }) => {
     await waitHistory(page);
+    await openTab(page, '이력·프리셋');
     const before = await historyRows(page).count();
+    expect(before).toBeGreaterThan(0);
     await page.reload();
     await waitHistory(page);
+    await openTab(page, '이력·프리셋');
     await expect(historyRows(page)).toHaveCount(before, { timeout: 2000 });
   });
 });

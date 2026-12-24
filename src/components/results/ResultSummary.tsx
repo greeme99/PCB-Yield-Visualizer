@@ -1,4 +1,3 @@
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { rotateLabel } from '../../features/yield-calc/calculate';
 import { formatLength } from '../../features/yield-calc/units';
 import type { PanelConfig, YieldResult } from '../../features/yield-calc/types';
@@ -8,14 +7,7 @@ interface ResultSummaryProps {
   result: YieldResult;
 }
 
-const statusCopy = {
-  ok: { label: '정상 계산', icon: CheckCircle2 },
-  warning: { label: '주의 필요', icon: AlertTriangle },
-  impossible: { label: '배치 불가', icon: XCircle }
-};
-
 export function ResultSummary({ config, result }: ResultSummaryProps) {
-  const StatusIcon = statusCopy[result.status].icon;
   const hasOverflow = result.overflowW > 0 || result.overflowH > 0;
   // D-03·D-10: 배치 불가일 때 수율·배열·잔여는 의미가 없으므로 "—"로 표시(수동 초과 시 배열·초과량만 보여 줌)
   const impossible = result.status === 'impossible';
@@ -24,11 +16,7 @@ export function ResultSummary({ config, result }: ResultSummaryProps) {
   return (
     <section className="panel">
       <h2 className="section-title">분석 결과</h2>
-      <div className={`status-badge status-${result.status}`}>
-        <StatusIcon size={15} />
-        {statusCopy[result.status].label}
-      </div>
-      <div className="result-grid mt-3">
+      <div className="result-grid">
         <div className="result-card">
           <div className="result-label">총 수량</div>
           <div className="result-value" style={{ color: countColor }}>{result.fit.count} PCS</div>
