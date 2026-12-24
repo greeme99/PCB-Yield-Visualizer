@@ -212,7 +212,8 @@ test.describe('예외 흐름', () => {
   test('E-08 원판 최소치 미만', async ({ page }) => {
     await select(page, /^원판 규격/).selectOption('custom');
     await input(page, /^원판 W/).fill('99');
-    await expect(messages(page)).toContainText('원판 W는 100mm 이상');
+    // 원판 W 오류와 '제품이 원판보다 큼' 경고가 함께 뜨므로 해당 문구만 골라 확인
+    await expect(messages(page).filter({ hasText: '원판 W는 100mm 이상' })).toBeVisible();
     await expect(badge(page)).toHaveText('배치 불가');
   });
 });
