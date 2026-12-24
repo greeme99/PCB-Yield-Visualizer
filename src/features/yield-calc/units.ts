@@ -19,7 +19,15 @@ export function formatLength(valueMm: number, unit: UnitMode, options: { compact
     });
     return `${formatted} in`;
   }
-  return `${Math.round(value).toLocaleString()} mm`;
+  // D-04: 소수 입력(예: GAP 1.5 mm)이 정수로 반올림되어 보이지 않도록 소수 1자리까지 표시
+  return `${(Math.round(value * 10) / 10).toLocaleString()} mm`;
+}
+
+/** 입력칸 표시값: mm는 소수 2자리, inch는 3자리까지(불필요한 0 제거) */
+export function formatInputValue(valueMm: number, unit: UnitMode) {
+  const value = toDisplayLength(valueMm, unit);
+  if (!Number.isFinite(value)) return '';
+  return String(Number(value.toFixed(unit === 'inch' ? 3 : 2)));
 }
 
 export function inputStep(unit: UnitMode) {

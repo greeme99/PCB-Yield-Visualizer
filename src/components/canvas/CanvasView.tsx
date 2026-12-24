@@ -1,6 +1,6 @@
 import { Maximize2, Minus, Move, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { renderLayout } from './canvasRenderer';
+import { canvasToPanelMm, renderLayout } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
 
@@ -21,13 +21,16 @@ export function CanvasView(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [isPanning, setIsPanning] = useState(false);
+  // D-11: 마우스가 캔버스 밖이면 수동 미리보기 박스를 (0,0)에 그리지 않음
+  const [hovering, setHovering] = useState(false);
+  const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint);
   const panStart = useRef({ x: 0, y: 0, left: 0, top: 0 });
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    renderLayout({ canvas: canvasRef.current, ...props });
+    renderLayout({ canvas: canvasRef.current, ...props, mousePoint: hovering ? props.mousePoint : null });
     props.onCanvasReady(canvasRef.current);
-  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme]);
+  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering]);
 
   const fitView = () => {
     props.onZoomChange(1);
@@ -78,8 +81,12 @@ export function CanvasView(props: Props) {
           const rect = canvas.getBoundingClientRect();
           props.onMousePointChange({ x: event.clientX - rect.left, y: event.clientY - rect.top });
         }}
+        onMouseEnter={() => setHovering(true)}
         onMouseUp={() => setIsPanning(false)}
-        onMouseLeave={() => setIsPanning(false)}
+        onMouseLeave={() => {
+          setIsPanning(false);
+          setHovering(false);
+        }}
       >
         <div className="canvas-inner">
           <canvas ref={canvasRef} />
@@ -87,8 +94,8 @@ export function CanvasView(props: Props) {
       </div>
       <div className="statusbar">
         <span>Zoom {Math.round(props.zoom * 100)}%</span>
-        <span>좌표 {Math.round(props.mousePoint.x)}, {Math.round(props.mousePoint.y)}</span>
-        <span>{props.result.fit.cols} x {props.result.fit.rows} · {formatLength(props.result.usedW, props.config.unit)} x {formatLength(props.result.usedH, props.config.unit)}</span>
+        <span>좌표 {hovering ? `${formatLength(panelPoint.x, props.config.unit, { compact: true })}, ${formatLength(panelPoint.y, props.config.unit, { compact: true })}` : '—'}</span>
+        <span>{props.result.status === 'impossible' && props.result.fit.count === 0 ? '배치 불가' : `${props.result.fit.cols} x ${props.result.fit.rows}`} · {formatLength(props.result.usedW, props.config.unit)} x {formatLength(props.result.usedH, props.config.unit)}</span>
         <span>{props.result.isRotated ? '90도 적용' : '정방향 적용'}</span>
       </div>
     </section>

@@ -7,7 +7,8 @@ export interface RenderOptions {
   result: YieldResult;
   zoom: number;
   placementMode: PlacementMode;
-  mousePoint: { x: number; y: number };
+  /** 마우스가 캔버스 위에 있을 때만 값이 있음 */
+  mousePoint: { x: number; y: number } | null;
   theme: ThemeMode;
 }
 
@@ -147,14 +148,26 @@ function drawDottedGuide(
   ctx.restore();
 }
 
+const PADDING = 240;
+
+function layoutScale(config: PanelConfig, zoom: number) {
+  const viewportBase = 880;
+  return Math.max(0.12, Math.min((viewportBase - PADDING) / config.panelW, (760 - PADDING) / config.panelH)) * zoom;
+}
+
+/** D-11: 캔버스 픽셀 좌표를 원판 좌상단 기준 mm 좌표로 변환 */
+export function canvasToPanelMm(config: PanelConfig, zoom: number, point: { x: number; y: number }) {
+  const scale = layoutScale(config, zoom);
+  return { x: (point.x - PADDING / 2) / scale, y: (point.y - PADDING / 2) / scale };
+}
+
 export function renderLayout({ canvas, config, result, zoom, placementMode, mousePoint, theme }: RenderOptions) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   const dpr = window.devicePixelRatio || 1;
-  const padding = 240;
-  const viewportBase = 880;
-  const scale = Math.max(0.12, Math.min((viewportBase - padding) / config.panelW, (760 - padding) / config.panelH)) * zoom;
+  const padding = PADDING;
+  const scale = layoutScale(config, zoom);
   const cssW = config.panelW * scale + padding;
   const cssH = config.panelH * scale + padding;
   canvas.width = Math.ceil(cssW * dpr);
@@ -197,11 +210,9 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
     drawArrowDimension(ctx, px - 78, py, px - 78, py + panelH, formatLength(config.panelH, config.unit, { compact: true }), '#e5e7eb', true);
     if (config.borderLoss > 0) {
       const lossLabel = formatLength(config.borderLoss, config.unit, { compact: true });
-      drawDottedGuide(ctx, px, uy, ux, uy, lossLabel, '#ff2f2f');
-      drawDottedGuide(ctx, px + panelW - loss, uy, px + panelW, uy, lossLabel, '#ff2f2f');
-      drawDottedGuide(ctx, ux, py, ux, uy, lossLabel, '#ff2f2f', true);
-      drawDottedGuide(ctx, px + panelW, uy, px + panelW, py + loss, lossLabel, '#ff2f2f', true);
-      drawDottedGuide(ctx, ux, py + panelH - loss, ux, py + panelH, lossLabel, '#ff2f2f', true);
+      // D-11: 같은 값의 로스 라벨이 모서리에서 겹치지 않도록 좌측·하단 두 곳에만 표시
+      drawDottedGuide(ctx, px, py + panelH / 2, ux, py + panelH / 2, lossLabel, '#ff2f2f');
+      drawDottedGuide(ctx, px + panelW / 2, py + panelH - loss, px + panelW / 2, py + panelH, lossLabel, '#ff2f2f', true);
     }
   } else {
     drawDimension(ctx, px, py, px + panelW, py, 72, formatLength(config.panelW, config.unit), '#334155');
@@ -223,7 +234,7 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
     }
   }
 
-  if (placementMode === 'manual') {
+  if (placementMode === 'manual' && mousePoint) {
     const mX = (mousePoint.x - ux) / scale;
     const mY = (mousePoint.y - uy) / scale;
     const ok = mX >= 0 && mY >= 0 && mX + result.fit.partW <= result.effectiveW && mY + result.fit.partH <= result.effectiveH;

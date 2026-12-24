@@ -1,11 +1,11 @@
 import { formatLength } from '../../features/yield-calc/units';
-import type { PanelConfig } from '../../features/yield-calc/types';
+import type { PanelConfig, PlacementMode } from '../../features/yield-calc/types';
 import type { SavedPreset, SavedRun } from '../../features/persistence/storage';
 
 interface Props {
   history: SavedRun[];
   presets: SavedPreset[];
-  onApply: (config: PanelConfig) => void;
+  onApply: (config: PanelConfig, placementMode?: PlacementMode) => void;
 }
 
 export function HistoryPresetPanel({ history, presets, onApply }: Props) {
@@ -24,19 +24,35 @@ export function HistoryPresetPanel({ history, presets, onApply }: Props) {
               {' · '}
               {formatLength(preset.config.partW, preset.config.unit)} x {formatLength(preset.config.partH, preset.config.unit)}
             </div>
+            <div className="muted history-detail">{conditionSummary(preset.config)}</div>
           </button>
         ))}
         {history.map((item) => (
-          <button className="history-row" key={item.id} onClick={() => onApply(item.config)}>
+          <button className="history-row" key={item.id} onClick={() => onApply(item.config, item.placementMode)}>
             <strong>{item.count} PCS · {item.efficiency.toFixed(1)}%</strong>
             <div className="muted">
               {new Date(item.createdAt).toLocaleTimeString()}
               {' · '}
               {formatLength(item.config.partW, item.config.unit)} x {formatLength(item.config.partH, item.config.unit)}
             </div>
+            <div className="muted history-detail">{conditionSummary(item.config, item.placementMode)}</div>
           </button>
         ))}
       </div>
     </section>
   );
+}
+
+const rotateText: Record<PanelConfig['rotateMode'], string> = { auto: '회전 자동', '0': '정방향', '90': '90도' };
+
+/** D-06: 이력·프리셋 항목을 구분할 수 있도록 원판·로스·GAP·회전·배열 방식을 함께 표시 */
+function conditionSummary(config: PanelConfig, placementMode?: PlacementMode) {
+  const parts = [
+    `원판 ${formatLength(config.panelW, config.unit)} x ${formatLength(config.panelH, config.unit)}`,
+    `로스 ${formatLength(config.borderLoss, config.unit)}`,
+    `GAP ${formatLength(config.gap, config.unit)}`,
+    rotateText[config.rotateMode]
+  ];
+  if (placementMode === 'manual') parts.push(`수동 ${config.manualCols}x${config.manualRows}`);
+  return parts.join(' · ');
 }

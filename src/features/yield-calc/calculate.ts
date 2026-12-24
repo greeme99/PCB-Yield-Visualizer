@@ -73,9 +73,10 @@ export function calculateYield(config: PanelConfig, placementMode: PlacementMode
     ? (fit.count * partW * partH) / (effectiveW * effectiveH) * 100
     : 0;
 
+  // D-05: 높은 수율을 '주의'로 판정하지 않음. 주의(warning)는 검증 경고가 있을 때 App에서 지정한다.
   const status = fit.count === 0 || effectiveW <= 0 || effectiveH <= 0 || overflowW > 0 || overflowH > 0
     ? 'impossible'
-    : efficiency > 90 ? 'warning' : 'ok';
+    : 'ok';
   return {
     fit,
     usedW,
@@ -94,18 +95,24 @@ export function calculateYield(config: PanelConfig, placementMode: PlacementMode
 }
 
 export function calculateOptimizationGuide(config: PanelConfig, searchRange = 100): OptimizationGuide {
-  const baseCount = calculateYield(config).fit.count;
+  const base = calculateYield(config);
+  const baseCount = base.fit.count;
+  // D-09: inch 모드에서는 0.01 inch(0.254 mm) 단위로 찾아 inch 사용자에게 맞는 값을 제안
+  const step = config.unit === 'inch' ? 0.254 : 1;
+  const steps = Math.ceil(searchRange / step);
+  const round = (value: number) => Math.round(value * 1000) / 1000;
   const find = (field: 'partW' | 'partH', direction: -1 | 1) => {
-    for (let delta = 1; delta <= searchRange; delta += 1) {
-      const nextValue = config[field] + delta * direction;
+    for (let i = 1; i <= steps; i += 1) {
+      const nextValue = round(config[field] + i * step * direction);
       if (nextValue < 10) continue;
       const result = calculateYield({ ...config, [field]: nextValue });
       if (direction === -1 && result.fit.count > baseCount) {
-        return { value: nextValue, delta: -delta, count: result.fit.count };
+        return { value: nextValue, delta: round(-i * step), count: result.fit.count, rotates: result.isRotated !== base.isRotated };
       }
       if (direction === 1 && result.fit.count < baseCount) {
-        const safeValue = config[field] + delta - 1;
-        return { value: safeValue, delta: delta - 1, count: baseCount };
+        const safeValue = round(config[field] + (i - 1) * step);
+        const safe = calculateYield({ ...config, [field]: safeValue });
+        return { value: safeValue, delta: round((i - 1) * step), count: baseCount, rotates: safe.isRotated !== base.isRotated };
       }
     }
     return null;

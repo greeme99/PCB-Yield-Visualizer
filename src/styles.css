@@ -415,3 +415,66 @@ button, input, select {
     padding: 12px;
   }
 }
+
+/* D-12: 오류(빨강)와 경고(주황)를 구분 */
+.message-warning {
+  color: var(--warning);
+}
+
+.message-error {
+  color: var(--danger);
+}
+
+.soon-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.history-detail {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+/* D-07: 도움말 대화상자 */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog {
+  width: min(560px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* D-08: 수율 지표의 기준 면적 안내 */
+.result-hint {
+  margin-top: 2px;
+  font-size: 10px;
+}

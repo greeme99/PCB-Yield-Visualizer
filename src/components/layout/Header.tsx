@@ -6,6 +6,7 @@ interface HeaderProps {
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onExport: () => void;
+  onHelp: () => void;
 }
 
 const themeIcons: Record<ThemeMode, JSX.Element> = {
@@ -14,7 +15,7 @@ const themeIcons: Record<ThemeMode, JSX.Element> = {
   blueGray: <Palette size={15} />
 };
 
-export function Header({ theme, onThemeChange, onExport }: HeaderProps) {
+export function Header({ theme, onThemeChange, onExport, onHelp }: HeaderProps) {
   return (
     <header className="app-header">
       <div>
@@ -35,7 +36,7 @@ export function Header({ theme, onThemeChange, onExport }: HeaderProps) {
             </button>
           ))}
         </div>
-        <button className="icon-button" title="도움말">
+        <button className="icon-button" title="도움말" aria-label="도움말" aria-haspopup="dialog" onClick={onHelp}>
           <HelpCircle size={17} />
         </button>
         <button className="button primary" onClick={onExport}>

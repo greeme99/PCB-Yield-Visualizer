@@ -31,7 +31,7 @@ interface AppState {
   resetConfig: () => void;
   addHistory: () => void;
   savePreset: (name: string) => void;
-  applyConfig: (config: PanelConfig) => void;
+  applyConfig: (config: PanelConfig, placementMode?: PlacementMode) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -63,13 +63,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   addHistory: () => {
     const { config, history, placementMode } = get();
+    // D-06: 직전 이력과 조건이 같으면(새로고침·재적용 등) 다시 쌓지 않음
+    const latest = history[0];
+    if (latest && JSON.stringify(latest.config) === JSON.stringify(config) && (latest.placementMode ?? 'auto') === placementMode) return;
     const result = calculateYield(config, placementMode);
     const next = [{
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       config,
       count: result.fit.count,
-      efficiency: result.efficiency
+      efficiency: result.efficiency,
+      placementMode
     }, ...history].slice(0, 8);
     saveHistory(next);
     set({ history: next });
@@ -81,8 +85,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     savePresets(next);
     set({ presets: next });
   },
-  applyConfig: (config) => {
+  applyConfig: (config, placementMode) => {
     saveConfig(config);
-    set({ config });
+    set(placementMode ? { config, placementMode } : { config });
   }
 }));
