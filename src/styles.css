@@ -345,10 +345,9 @@ button, input, select {
 
 .canvas-shell {
   /* 캔버스가 커져도 하단 툴바·상태바가 화면 안에 보이도록 높이를 고정하고 캔버스만 스크롤 */
-  height: calc(100vh - 136px);
-  min-height: 480px;
+  min-height: calc(100vh - 136px);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(420px, 1fr) auto auto;
   overflow: hidden;
 }
 

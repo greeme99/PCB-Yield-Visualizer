@@ -44,7 +44,7 @@ export function CanvasView(props: Props) {
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    renderLayout({ canvas: canvasRef.current, ...props, view, mousePoint: hovering ? props.mousePoint : null });
+    renderLayout({ canvas: canvasRef.current, ...props, mousePoint: hovering ? props.mousePoint : null });
     props.onCanvasReady(canvasRef.current);
   }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering, view]);
 

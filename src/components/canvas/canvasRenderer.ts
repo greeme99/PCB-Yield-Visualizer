@@ -189,6 +189,13 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   }
 
   const ux = px + loss;
+  if (isDark) {
+    // 재현용: 예전 다크 테마의 겹치는 로스 라벨
+    ctx.fillStyle = '#ff2f2f';
+    ctx.font = '800 15px Inter, system-ui, sans-serif';
+    ctx.fillText('5 mm', px - 6, py + panelH / 2);
+    ctx.fillText('5 mm', px + panelW / 2, py + panelH + 4);
+  }
   const uy = py + loss;
   if (isDark) {
     drawArrowDimension(ctx, px, py - 48, px + panelW, py - 48, formatLength(config.panelW, config.unit, { compact: true }), '#e5e7eb');
