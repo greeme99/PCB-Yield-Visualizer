@@ -6,12 +6,15 @@ import {
   loadConfig,
   loadHistory,
   loadPresets,
+  loadProducts,
   loadTheme,
   saveConfig,
   saveHistory,
   savePresets,
+  saveProducts,
   saveTheme,
   type SavedPreset,
+  type SavedProduct,
   type SavedRun
 } from '../features/persistence/storage';
 
@@ -23,6 +26,10 @@ interface AppState {
   mousePoint: { x: number; y: number };
   history: SavedRun[];
   presets: SavedPreset[];
+  /** F-29: 비교 기준으로 고정한 조건 A */
+  compareA: { config: PanelConfig; placementMode: PlacementMode } | null;
+  /** F-19: 비교용 제품 목록(최대 8개) */
+  products: SavedProduct[];
   setConfig: (patch: Partial<PanelConfig>) => void;
   setTheme: (theme: ThemeMode) => void;
   setPlacementMode: (mode: PlacementMode) => void;
@@ -32,6 +39,10 @@ interface AppState {
   addHistory: () => void;
   savePreset: (name: string) => void;
   applyConfig: (config: PanelConfig, placementMode?: PlacementMode) => void;
+  pinCompareA: () => void;
+  clearCompareA: () => void;
+  addProduct: (product: Omit<SavedProduct, 'id'>) => void;
+  removeProduct: (id: string) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -42,6 +53,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   mousePoint: { x: 0, y: 0 },
   history: typeof localStorage === 'undefined' ? [] : loadHistory(),
   presets: typeof localStorage === 'undefined' ? [] : loadPresets(),
+  compareA: null,
+  products: typeof localStorage === 'undefined' ? [] : loadProducts(),
   setConfig: (patch) => set((state) => {
     const nextConfig = { ...state.config, ...patch };
     const panel = patch.panelPreset ? presetToPanel(patch.panelPreset) : null;
@@ -89,8 +102,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     savePresets(next);
     set({ presets: next });
   },
-  applyConfig: (config, placementMode) => {
+  applyConfig: (incoming, placementMode) => {
+    // 예전 이력·프리셋·공유 파일에는 새 항목(여백 등)이 없을 수 있어 기본값으로 채움
+    const config = { ...DEFAULT_CONFIG, ...incoming };
     saveConfig(config);
     set(placementMode ? { config, placementMode } : { config });
+  },
+  pinCompareA: () => set({ compareA: { config: get().config, placementMode: get().placementMode } }),
+  clearCompareA: () => set({ compareA: null }),
+  addProduct: (product) => {
+    const name = product.name.trim();
+    if (!name || !(product.partW >= 10) || !(product.partH >= 10)) return;
+    const next = [...get().products, { ...product, name, id: crypto.randomUUID() }].slice(0, 8);
+    saveProducts(next);
+    set({ products: next });
+  },
+  removeProduct: (id) => {
+    const next = get().products.filter((item) => item.id !== id);
+    saveProducts(next);
+    set({ products: next });
   }
 }));

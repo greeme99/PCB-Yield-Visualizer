@@ -12,10 +12,13 @@ import { PlaybookPage } from './components/guides/PlaybookPage';
 import { DEFAULT_CONFIG } from './features/yield-calc/calculate';
 import type { PlaybookScenario } from './guides/playbooks';
 import { HistoryPresetPanel } from './components/results/HistoryPresetPanel';
+import { ComparePanel } from './components/results/ComparePanel';
+import { ExportSharePanel } from './components/forms/ExportSharePanel';
+import { fromShareQuery } from './services/export/share';
 import { ResultSummary } from './components/results/ResultSummary';
 import { calculateOptimizationGuide, calculateYield } from './features/yield-calc/calculate';
-import { hasBlockingIssue, validateConfig, type ValidationIssue } from './features/validation/validate';
-import type { YieldResult } from './features/yield-calc/types';
+import { hasBlockingIssue, validateConfig } from './features/validation/validate';
+import { applyValidation } from './features/yield-calc/evaluate';
 import { downloadCanvasPng } from './services/export/png';
 import { useAppStore } from './stores/appStore';
 
@@ -29,6 +32,12 @@ export function App() {
     mousePoint,
     history,
     presets,
+    compareA,
+    products,
+    pinCompareA,
+    clearCompareA,
+    addProduct,
+    removeProduct,
     setConfig,
     setTheme,
     setPlacementMode,
@@ -41,6 +50,13 @@ export function App() {
   } = useAppStore();
 
   const [helpOpen, setHelpOpen] = useState(false);
+  // F-31: 공유 링크(?w=..&h=..)로 열면 그 조건을 적용하고, 주소에서 조건을 지워 새로고침 때 다시 덮어쓰지 않게 함
+  useEffect(() => {
+    const shared = fromShareQuery(window.location.search);
+    if (!shared) return;
+    applyConfig(shared.config, shared.placementMode);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+  }, [applyConfig]);
   const [sideTab, setSideTab] = useState<SideTab>('guide');
   // 상단 메뉴: 분석 / 플레이북 / 사용설명서 (주소 #playbook, #manual 과 동기화)
   const [view, setView] = useState<AppView>(() => viewFromHash());
@@ -120,6 +136,13 @@ export function App() {
               if (name.trim()) setSideTab('history');
             }}
           />
+          <ExportSharePanel
+            config={config}
+            placementMode={placementMode}
+            result={result}
+            guide={guide}
+            onLoad={(setup) => applyConfig(setup.config, setup.placementMode)}
+          />
         </aside>
         <CanvasView
           config={config}
@@ -140,6 +163,19 @@ export function App() {
               <OptimizationGuidePanel guide={guide} config={config} blocked={blocked} rotated={result.isRotated} currentCount={result.fit.count} onApply={setConfig} />
             )}
             {sideTab === 'history' && <HistoryPresetPanel history={history} presets={presets} onApply={applyConfig} />}
+            {sideTab === 'compare' && (
+              <ComparePanel
+                config={config}
+                placementMode={placementMode}
+                compareA={compareA}
+                products={products}
+                onPinA={pinCompareA}
+                onClearA={clearCompareA}
+                onApply={applyConfig}
+                onAddProduct={addProduct}
+                onRemoveProduct={removeProduct}
+              />
+            )}
             {sideTab === 'glossary' && <Glossary />}
           </SidePanelTabs>
         </aside>
@@ -155,15 +191,4 @@ export type AppView = 'analysis' | 'playbook' | 'manual';
 function viewFromHash(): AppView {
   const hash = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
   return hash === 'playbook' || hash === 'manual' ? hash : 'analysis';
-}
-
-function applyValidation(result: YieldResult, issues: ValidationIssue[]): YieldResult {
-  if (hasBlockingIssue(issues)) {
-    const fit = { ...result.fit, cols: 0, rows: 0, count: 0 };
-    return { ...result, fit, usedW: 0, usedH: 0, remainingW: 0, remainingH: 0, overflowW: 0, overflowH: 0, efficiency: 0, processEfficiency: 0, status: 'impossible' };
-  }
-  if (result.status === 'ok' && issues.some((issue) => issue.severity === 'warning')) {
-    return { ...result, status: 'warning' };
-  }
-  return result;
 }

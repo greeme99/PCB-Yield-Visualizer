@@ -58,7 +58,7 @@ test('G-04 데모 열기 뒤 다른 사례는 기본 조건에서 다시 시작(
 test('G-05 사용설명서 경로 링크는 분석 화면의 해당 탭을 엶', async ({ page }) => {
   await nav(page, '사용설명서').click();
   await expect(page.getByRole('heading', { name: '사용설명서', level: 2 })).toBeVisible();
-  await expect(page.locator('article.doc-card')).toHaveCount(5);
+  await expect(page.locator('article.doc-card')).toHaveCount(7);
   await card(page, 'M-05').getByRole('button', { name: '판정 패널 › 이력·프리셋' }).click();
   await expect(page.getByRole('tab', { name: '이력·프리셋' })).toHaveAttribute('aria-selected', 'true');
 });

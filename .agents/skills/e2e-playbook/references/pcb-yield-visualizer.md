@@ -19,8 +19,9 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | 사용설명서 | 주 메뉴 "사용설명서", `#manual` | `src/guides/manual.ts` 레지스트리 → `src/components/guides/ManualPage.tsx` |
 
 분석 화면 안의 이동 대상(메뉴 경로 링크의 `focus`): `cfg-panel-preset`(원판 규격), `cfg-unit`(단위), `cfg-rotate`(회전 옵션),
-`tab-guide` / `tab-history` / `tab-glossary`(판정 패널 탭). 새 대상을 쓰면 `tests/playbooks.test.ts`의 허용 목록에도 넣는다.
-대화상자: 도움말(헤더 `?`). 내보내기: 헤더 "PNG 저장".
+`tab-guide` / `tab-history` / `tab-compare` / `tab-glossary`(판정 패널 탭). 새 대상을 쓰면 `tests/playbooks.test.ts`의 허용 목록에도 넣는다.
+대화상자: 도움말(헤더 `?`). 내보내기: 헤더 "PNG 저장", 왼쪽 "내보내기 · 공유"(CSV 저장, 리포트 인쇄, 링크 복사, 설정 파일 저장·열기).
+공유 링크는 `?panel=..&w=..&h=..&gap=..&loss=..`(또는 `m=위,아래,왼쪽,오른쪽`)`&rot=..&unit=..[&mode=manual&cols=..&rows=..]` 형식이고, 열면 적용 후 주소에서 지운다.
 
 ### 데모 데이터
 - 기본 조건 = 데모 기본값: 레귤러 1000×1000, 제품 245×245, 외곽 로스 5, GAP 2, 회전 자동, mm → 16 PCS, 원판 활용률 96.0%.
@@ -34,7 +35,9 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | 원판 | 레귤러·점보·직접 입력, 최소치 미만 | `panelPreset`, 검증 규칙 |
 | 제품 크기 | 한 줄이 들어가는 경계(계단), 최소치 미만, 원판보다 큼 | 가이드, B-01·B-02 |
 | 회전 | 자동·정방향·90도, 자동 = 두 방향 중 큰 수량 | P-03, N-03~05 |
-| 공정 여유 | 외곽 로스(클램프 레일), GAP(라우팅 폭), 0·소수·음수 | E-01·E-02, B-03·B-05 |
+| 공정 여유 | 외곽 로스(클램프 레일), 상·하·좌·우 변별 여백, GAP(라우팅 폭), 0·소수·음수 | E-01·E-02, B-03·B-05, F-01~F-03 |
+| 비교 | 조건 A ↔ 현재, 제품별 단독 계산 | F-04~F-06 |
+| 내보내기·공유 | CSV, 인쇄 리포트, 링크, 설정 파일 | F-07~F-11 |
 | 배열 방식 | 자동 최적 / 수동 고정, 수동 초과 시 배치 불가와 초과량 | E-05, P-07 |
 | 판정 | 정상 계산 / 주의 필요(경고만) / 배치 불가(오류·0개·초과) | StatusStrip, ResultSummary |
 | 단위 | mm ↔ inch 전환 시 계산 불변, 입력칸 소수 자리 | N-08, B-06, P-10 |
@@ -73,13 +76,16 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | `tests/properties.test.ts` | fast-check 속성 규칙 P-01~P-10 (`import * as fc`, `return fc.assert`) |
 | `tests/exploration.test.ts` | 탐색 결함 X-01~X-03 |
 | `tests/playbooks.test.ts` | 플레이북 수치·ID 유일성·경로 대상 |
+| `tests/features.test.ts` | 변별 여백(속성 포함), 링크·설정 파일 왕복, CSV |
 | `e2e/scenarios.spec.ts` | N(14)·L(5)·E(8)·B(8) |
 | `e2e/guides.spec.ts` | 플레이북·사용설명서 메뉴, 데모 열기, 접근성(G-01~G-07) |
+| `e2e/features.spec.ts` | 기능 보완 F-01~F-12, 기존 기능 빈칸 C-01~C-09 |
 | `e2e/visual.spec.ts`, `e2e/a11y.spec.ts` | 화면 회귀(테마 3 × PC·모바일), 접근성 |
 
 ## 6. 이 저장소에서 겪은 함정
 - 화면 회귀 기준 이미지는 CI에서만 만들 수 있다. 처음 만들 때는 e2e.yml에 임시로 "기준 이미지 생성 후 PR 브랜치에 커밋" 단계(`contents: write`)를 넣고, 기준이 들어오면 그 단계를 지운다.
 - fast-check는 기본 import가 undefined다. `import * as fc from 'fast-check'`를 쓰고, 테스트에서 `return fc.assert(...)`로 기다린다.
-- 헤더·레이아웃을 바꾸면 V-01 기준 이미지 6장이 모두 바뀐다.
+- 헤더·레이아웃을 바꾸면 V-01 기준 이미지 6장이 모두 바뀐다. PC 화면은 차이가 1% 허용치 안이라 통과해도 기준이 낡으니 `--update-snapshots=all`로 함께 갱신한다.
+- 설정 항목을 늘리면 예전 이력·프리셋·설정 파일에 그 항목이 없다. `applyConfig`·`fromSetupJson`이 기본값으로 채우는지 테스트(C-07)로 확인한다.
 - 저장소 보호 규칙·브랜치 삭제·workflow_dispatch는 작업 환경에서 막혀 있다. 사용자에게 화면 단계로 안내한다.
 - 병합: 이 저장소는 사용자가 "CI 통과 뒤 자동 병합·배포까지 진행"을 지시했다(2026-12-25). 범용 절차의 "병합 승인" 단계는 이 지시로 대신한다.

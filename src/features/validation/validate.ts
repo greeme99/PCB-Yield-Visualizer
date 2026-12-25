@@ -1,3 +1,4 @@
+import { getMargins } from '../yield-calc/calculate';
 import type { PanelConfig } from '../yield-calc/types';
 
 export interface ValidationIssue {
@@ -32,8 +33,23 @@ export function validateConfig(config: PanelConfig): ValidationIssue[] {
   if (!Number.isFinite(config.manualRows) || config.manualRows < 0) {
     issues.push({ field: 'manualRows', severity: 'error', message: '수동 세로 수량은 0 이상이어야 합니다.' });
   }
-  if (config.panelW - 2 * config.borderLoss <= 0 || config.panelH - 2 * config.borderLoss <= 0) {
-    issues.push({ field: 'layout', severity: 'error', message: '외곽 로스가 너무 커서 유효 작업영역이 없습니다.' });
+  if (config.marginMode === 'custom') {
+    const sides = [
+      ['marginTop', '위'],
+      ['marginBottom', '아래'],
+      ['marginLeft', '왼쪽'],
+      ['marginRight', '오른쪽']
+    ] as const;
+    sides.forEach(([field, label]) => {
+      if (!Number.isFinite(config[field]) || config[field] < 0) {
+        issues.push({ field, severity: 'error', message: `${label} 여백은 0 이상이어야 합니다.` });
+      }
+    });
+  }
+  const m = getMargins(config);
+  if (config.panelW - m.left - m.right <= 0 || config.panelH - m.top - m.bottom <= 0) {
+    const what = config.marginMode === 'custom' ? '여백' : '외곽 로스';
+    issues.push({ field: 'layout', severity: 'error', message: `${what}가 너무 커서 유효 작업영역이 없습니다.` });
   }
   if (config.partW > config.panelW || config.partH > config.panelH) {
     issues.push({ field: 'layout', severity: 'warning', message: '제품 크기가 원판보다 큽니다. 회전 또는 치수 조정을 확인하세요.' });

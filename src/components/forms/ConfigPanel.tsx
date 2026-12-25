@@ -25,7 +25,13 @@ function useDraftNumber(display: string, commit: (value: number) => void) {
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (!focused) setDraft(display);
+    if (!focused) {
+      setDraft(display);
+      return;
+    }
+    // X-04: 입력칸에 포커스가 있는 동안 바깥에서 값이 바뀌면(설정 파일 열기·이력 적용 등) 새 값을 보여 줌.
+    // 내가 입력한 값의 표시 반올림(1.50 → 1.5, inch 셋째 자리)만큼의 차이는 무시해 타이핑을 방해하지 않음
+    setDraft((current) => (Math.abs(Number(current) - Number(display)) > 0.01 ? display : current));
   }, [display, focused]);
 
   return {
@@ -132,6 +138,7 @@ export function ConfigPanel({
   const of = (field: FieldKey) => issues.filter((issue) => issue.field === field);
   // 입력칸이 화면에 없는 항목(공통 레이아웃 문제 등)은 그룹 아래에 모아서 표시
   const shown: FieldKey[] = ['partW', 'partH', 'borderLoss', 'gap'];
+  if (config.marginMode === 'custom') shown.push('marginTop', 'marginBottom', 'marginLeft', 'marginRight');
   if (config.panelPreset === 'custom') shown.push('panelW', 'panelH');
   if (placementMode === 'manual') shown.push('manualCols', 'manualRows');
   const general = issues.filter((issue) => !shown.includes(issue.field));
@@ -185,7 +192,9 @@ export function ConfigPanel({
       <fieldset className="form-group">
         <legend className="group-title">공정 조건 · 배열</legend>
         <div className="form-grid">
-          <LengthField label={`외곽 로스 (${unitLabel})`} unit={config.unit} valueMm={config.borderLoss} issues={of('borderLoss')} onChange={(borderLoss) => onChange({ borderLoss })} />
+          {config.marginMode === 'custom'
+            ? <div className="field"><span className="field-label">외곽 로스</span><div className="muted option-note">고급 공정 옵션의 변별 여백 사용 중</div></div>
+            : <LengthField label={`외곽 로스 (${unitLabel})`} unit={config.unit} valueMm={config.borderLoss} issues={of('borderLoss')} onChange={(borderLoss) => onChange({ borderLoss })} />}
           <LengthField label={`제품 GAP (${unitLabel})`} unit={config.unit} valueMm={config.gap} issues={of('gap')} onChange={(gap) => onChange({ gap })} />
           <div className="field full">
             <label id="cfg-placement-label">배열 방식</label>
@@ -208,9 +217,33 @@ export function ConfigPanel({
         )}
       </fieldset>
 
-      <details className="mt-3">
+      {/* F-21: 공정 제약 — 변마다 다른 여백(클램프 레일·툴링홀·가이드홀 자리) */}
+      <details className="mt-3 advanced-options" open={config.marginMode === 'custom'}>
         <summary className="mini-label">고급 공정 옵션</summary>
-        <div className="placeholder mt-2 muted"><span className="soon-badge">준비 중</span> 비대칭 여백, 툴링홀, V-cut, 금지구역 확장을 위한 진입 구조가 준비되어 있습니다.</div>
+        <div className="form-grid mt-2">
+          <div className="field full check-field">
+            <input
+              id="cfg-margin-custom"
+              type="checkbox"
+              checked={config.marginMode === 'custom'}
+              onChange={(event) => onChange(event.target.checked
+                ? { marginMode: 'custom', marginTop: config.borderLoss, marginBottom: config.borderLoss, marginLeft: config.borderLoss, marginRight: config.borderLoss }
+                : { marginMode: 'uniform' })}
+            />
+            <label htmlFor="cfg-margin-custom">상·하·좌·우 여백 따로 입력</label>
+          </div>
+          {config.marginMode === 'custom' && (
+            <>
+              <LengthField label={`위 여백 (${unitLabel})`} unit={config.unit} valueMm={config.marginTop} issues={of('marginTop')} onChange={(marginTop) => onChange({ marginTop })} />
+              <LengthField label={`아래 여백 (${unitLabel})`} unit={config.unit} valueMm={config.marginBottom} issues={of('marginBottom')} onChange={(marginBottom) => onChange({ marginBottom })} />
+              <LengthField label={`왼쪽 여백 (${unitLabel})`} unit={config.unit} valueMm={config.marginLeft} issues={of('marginLeft')} onChange={(marginLeft) => onChange({ marginLeft })} />
+              <LengthField label={`오른쪽 여백 (${unitLabel})`} unit={config.unit} valueMm={config.marginRight} issues={of('marginRight')} onChange={(marginRight) => onChange({ marginRight })} />
+            </>
+          )}
+        </div>
+        <p className="muted mt-2 option-note">
+          툴링홀·가이드홀은 보통 클램프 레일(여백) 안에 둡니다. 구멍 자리만큼 해당 변의 여백을 넓혀 반영하세요. V-cut은 제품 GAP을 0에 가깝게 두면 됩니다.
+        </p>
       </details>
 
       <div className="toolbar mt-3">
