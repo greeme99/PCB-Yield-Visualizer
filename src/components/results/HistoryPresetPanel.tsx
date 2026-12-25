@@ -17,19 +17,19 @@ export function HistoryPresetPanel({ history, presets, onApply }: Props) {
           <div className="placeholder muted">조건 변경 시 최근 계산 이력이 쌓이고, 저장한 프리셋은 여기에서 즉시 재적용할 수 있습니다.</div>
         )}
         {presets.map((preset) => (
-          <button className="history-row" key={preset.id} onClick={() => onApply(preset.config)}>
+          <button className="history-row" key={preset.id} onClick={() => onApply(preset.config, preset.placementMode)}>
             <strong>{preset.name}</strong>
             <div className="muted">
               {formatLength(preset.config.panelW, preset.config.unit)} x {formatLength(preset.config.panelH, preset.config.unit)}
               {' · '}
               {formatLength(preset.config.partW, preset.config.unit)} x {formatLength(preset.config.partH, preset.config.unit)}
             </div>
-            <div className="muted history-detail">{conditionSummary(preset.config)}</div>
+            <div className="muted history-detail">{conditionSummary(preset.config, preset.placementMode)}</div>
           </button>
         ))}
         {history.map((item) => (
           <button className="history-row" key={item.id} onClick={() => onApply(item.config, item.placementMode)}>
-            <strong>{item.count} PCS · {item.efficiency.toFixed(1)}%</strong>
+            <strong>{item.count} PCS · {item.impossible ? '배치 불가' : `${item.efficiency.toFixed(1)}%`}</strong>
             <div className="muted">
               {new Date(item.createdAt).toLocaleTimeString()}
               {' · '}

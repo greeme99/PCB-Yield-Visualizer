@@ -14,12 +14,16 @@ export interface SavedRun {
   efficiency: number;
   /** 저장 당시 배열 방식(이전 이력에는 없을 수 있음) */
   placementMode?: PlacementMode;
+  /** X-01: 배치 불가 상태였는지(수율 대신 '배치 불가'로 표시) */
+  impossible?: boolean;
 }
 
 export interface SavedPreset {
   id: string;
   name: string;
   config: PanelConfig;
+  /** X-03: 저장 당시 배열 방식 */
+  placementMode?: PlacementMode;
 }
 
 function safeParse<T>(value: string | null, fallback: T): T {

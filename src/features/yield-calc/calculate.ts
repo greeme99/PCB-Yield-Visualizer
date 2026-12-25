@@ -110,9 +110,12 @@ export function calculateOptimizationGuide(config: PanelConfig, searchRange = 10
         return { value: nextValue, delta: round(-i * step), count: result.fit.count, rotates: result.isRotated !== base.isRotated };
       }
       if (direction === 1 && result.fit.count < baseCount) {
-        const safeValue = round(config[field] + (i - 1) * step);
+        // B-01(속성 테스트로 발견): 0.001 단위 반올림이 현재 값보다 작아지면 수량이 오히려 늘어
+        // "수량 유지" 안내가 틀렸음. 내림 후 현재 값 이상으로 고정하고, 수량도 실제 계산값을 씀
+        const floor = (value: number) => Math.floor(value * 1000) / 1000;
+        const safeValue = i === 1 ? config[field] : Math.max(config[field], floor(config[field] + (i - 1) * step));
         const safe = calculateYield({ ...config, [field]: safeValue });
-        return { value: safeValue, delta: round((i - 1) * step), count: baseCount, rotates: safe.isRotated !== base.isRotated };
+        return { value: safeValue, delta: round(safeValue - config[field]), count: safe.fit.count, rotates: safe.isRotated !== base.isRotated };
       }
     }
     return null;
