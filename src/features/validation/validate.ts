@@ -46,6 +46,13 @@ export function validateConfig(config: PanelConfig): ValidationIssue[] {
       }
     });
   }
+  (config.keepOuts ?? []).forEach((k, i) => {
+    if (![k.x, k.y, k.w, k.h].every(Number.isFinite) || k.w < 1 || k.h < 1) {
+      issues.push({ field: 'keepOuts', severity: 'error', message: `금지구역 ${i + 1}의 가로·세로는 1mm 이상이어야 합니다.` });
+    } else if (k.x < 0 || k.y < 0 || k.x + k.w > config.panelW || k.y + k.h > config.panelH) {
+      issues.push({ field: 'keepOuts', severity: 'error', message: `금지구역 ${i + 1}이 원판 밖으로 나갑니다.` });
+    }
+  });
   const m = getMargins(config);
   if (config.panelW - m.left - m.right <= 0 || config.panelH - m.top - m.bottom <= 0) {
     const what = config.marginMode === 'custom' ? '여백' : '외곽 로스';

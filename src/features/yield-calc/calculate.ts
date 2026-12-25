@@ -1,4 +1,5 @@
-import type { Margins, OptimizationGuide, PanelConfig, PlacementMode, RotateMode, YieldResult } from './types';
+import { activeKeepOuts, checkFreeParts, effectiveArea, gridPlacements, packMix, type Area } from './layout';
+import type { KeepOut, Margins, OptimizationGuide, PanelConfig, Placement, PlacementMode, RotateMode, YieldResult } from './types';
 
 export const DEFAULT_CONFIG: PanelConfig = {
   panelPreset: '1000x1000',
@@ -16,7 +17,10 @@ export const DEFAULT_CONFIG: PanelConfig = {
   marginTop: 5,
   marginBottom: 5,
   marginLeft: 5,
-  marginRight: 5
+  marginRight: 5,
+  keepOuts: [],
+  freeParts: [],
+  mixItems: []
 };
 
 /** F-21: 네 변의 여백(mm). 같게(uniform)면 외곽 로스를 네 변에 똑같이 쓴다 */
@@ -39,10 +43,12 @@ function manualFit(cols: number, rows: number, partW: number, partH: number) {
   return { cols: safeCols, rows: safeRows, count: safeCols * safeRows, partW, partH };
 }
 
-function chooseAutoFit(config: PanelConfig, effectiveW: number, effectiveH: number) {
+function chooseAutoFit(config: PanelConfig, effectiveW: number, effectiveH: number, area: Area, keepOuts: KeepOut[]) {
   const normal = fitOne(effectiveW, effectiveH, config.partW, config.partH, config.gap);
   const rotated = fitOne(effectiveW, effectiveH, config.partH, config.partW, config.gap);
-  if (config.rotateMode === '90' || (config.rotateMode === 'auto' && rotated.count > normal.count)) {
+  // 금지구역이 있으면 구역에 걸린 칸을 뺀 실제 수량으로 방향을 고름
+  const usable = (fit: typeof normal) => (keepOuts.length ? gridPlacements(area, fit.cols, fit.rows, fit.partW, fit.partH, config.gap, keepOuts).placements.length : fit.count);
+  if (config.rotateMode === '90' || (config.rotateMode === 'auto' && usable(rotated) > usable(normal))) {
     return { fit: rotated, isRotated: true };
   }
   return { fit: normal, isRotated: false };
@@ -70,11 +76,19 @@ function usedLength(count: number, partLength: number, gap: number) {
 export function calculateYield(config: PanelConfig, placementMode: PlacementMode = 'auto'): YieldResult {
   const { panelW, panelH, partW, partH, gap } = config;
   const margins = getMargins(config);
-  const effectiveW = Math.max(0, panelW - margins.left - margins.right);
-  const effectiveH = Math.max(0, panelH - margins.top - margins.bottom);
-  const { fit, isRotated } = placementMode === 'manual'
+  const area = effectiveArea(panelW, panelH, margins);
+  const effectiveW = area.w;
+  const effectiveH = area.h;
+  const keepOuts = activeKeepOuts(config.keepOuts, area);
+  if (placementMode === 'free') return freeResult(config, area, keepOuts);
+  if (placementMode === 'mix') return mixResult(config, area, keepOuts);
+
+  const { fit: gridFit, isRotated } = placementMode === 'manual'
     ? chooseManualFit(config, effectiveW, effectiveH)
-    : chooseAutoFit(config, effectiveW, effectiveH);
+    : chooseAutoFit(config, effectiveW, effectiveH, area, keepOuts);
+  const grid = gridPlacements(area, gridFit.cols, gridFit.rows, gridFit.partW, gridFit.partH, gap, keepOuts);
+  // 금지구역에 걸린 칸은 수량에서 뺌
+  const fit = { ...gridFit, count: grid.placements.length };
 
   const usedW = usedLength(fit.cols, fit.partW, gap);
   const usedH = usedLength(fit.rows, fit.partH, gap);
@@ -82,10 +96,7 @@ export function calculateYield(config: PanelConfig, placementMode: PlacementMode
   const remainingH = Math.max(0, effectiveH - usedH);
   const overflowW = Math.max(0, usedW - effectiveW);
   const overflowH = Math.max(0, usedH - effectiveH);
-  const efficiency = panelW > 0 && panelH > 0 ? (fit.count * partW * partH) / (panelW * panelH) * 100 : 0;
-  const processEfficiency = effectiveW > 0 && effectiveH > 0
-    ? (fit.count * partW * partH) / (effectiveW * effectiveH) * 100
-    : 0;
+  const { efficiency, processEfficiency } = yields(fit.count * partW * partH, panelW, panelH, effectiveW, effectiveH);
 
   // D-05: 높은 수율을 '주의'로 판정하지 않음. 주의(warning)는 검증 경고가 있을 때 App에서 지정한다.
   const status = fit.count === 0 || effectiveW <= 0 || effectiveH <= 0 || overflowW > 0 || overflowH > 0
@@ -104,7 +115,86 @@ export function calculateYield(config: PanelConfig, placementMode: PlacementMode
     efficiency,
     processEfficiency,
     isRotated,
-    status
+    status,
+    placements: grid.placements,
+    excludedCount: grid.excluded,
+    layoutLabel: `${fit.cols} x ${fit.rows}`
+  };
+}
+
+function yields(partArea: number, panelW: number, panelH: number, effectiveW: number, effectiveH: number) {
+  return {
+    efficiency: panelW > 0 && panelH > 0 ? (partArea / (panelW * panelH)) * 100 : 0,
+    processEfficiency: effectiveW > 0 && effectiveH > 0 ? (partArea / (effectiveW * effectiveH)) * 100 : 0
+  };
+}
+
+/** 놓인 제품들이 차지한 범위(유효영역 왼쪽 위 기준) */
+function extent(placements: Placement[], area: Area) {
+  const right = placements.reduce((m, p) => Math.max(m, p.x + p.w), area.x);
+  const bottom = placements.reduce((m, p) => Math.max(m, p.y + p.h), area.y);
+  return { usedW: right - area.x, usedH: bottom - area.y };
+}
+
+/** F-27: 자유 배치(한 장씩 놓은 제품) */
+function freeResult(config: PanelConfig, area: Area, keepOuts: KeepOut[]): YieldResult {
+  const placements = checkFreeParts(config.freeParts ?? [], config.partW, config.partH, config.gap, area, keepOuts);
+  const invalidCount = placements.filter((p) => p.invalid).length;
+  const count = placements.length;
+  const { usedW, usedH } = extent(placements, area);
+  const { efficiency, processEfficiency } = yields(count * config.partW * config.partH, config.panelW, config.panelH, area.w, area.h);
+  return {
+    fit: { cols: 0, rows: 0, count, partW: config.partW, partH: config.partH },
+    usedW,
+    usedH,
+    remainingW: Math.max(0, area.w - usedW),
+    remainingH: Math.max(0, area.h - usedH),
+    overflowW: 0,
+    overflowH: 0,
+    effectiveW: area.w,
+    effectiveH: area.h,
+    efficiency,
+    processEfficiency,
+    isRotated: false,
+    status: count === 0 || invalidCount > 0 || area.w <= 0 || area.h <= 0 ? 'impossible' : 'ok',
+    placements,
+    excludedCount: 0,
+    layoutLabel: `자유 ${count}장`,
+    invalidCount
+  };
+}
+
+/** F-20: 혼합 배치(여러 제품을 한 원판에) */
+function mixResult(config: PanelConfig, area: Area, keepOuts: KeepOut[]): YieldResult {
+  const items = (config.mixItems ?? []).filter((item) => item.partW > 0 && item.partH > 0);
+  const { placements, counts } = area.w > 0 && area.h > 0
+    ? packMix(items, area, config.gap, keepOuts, config.rotateMode !== '90', config.rotateMode !== '0')
+    : { placements: [], counts: items.map(() => 0) };
+  const count = placements.length;
+  const partArea = placements.reduce((sum, p) => sum + p.w * p.h, 0);
+  const { usedW, usedH } = extent(placements, area);
+  const { efficiency, processEfficiency } = yields(partArea, config.panelW, config.panelH, area.w, area.h);
+  const mix = items.map((item, i) => ({ name: item.name, partW: item.partW, partH: item.partH, target: item.qty, count: counts[i] }));
+  const short = mix.some((line) => line.target > 0 && line.count < line.target);
+  return {
+    fit: { cols: 0, rows: 0, count, partW: items[0]?.partW ?? config.partW, partH: items[0]?.partH ?? config.partH },
+    usedW,
+    usedH,
+    remainingW: Math.max(0, area.w - usedW),
+    remainingH: Math.max(0, area.h - usedH),
+    overflowW: 0,
+    overflowH: 0,
+    effectiveW: area.w,
+    effectiveH: area.h,
+    efficiency,
+    processEfficiency,
+    isRotated: false,
+    // 목표 수량을 못 채우면 '주의 필요'
+    status: count === 0 ? 'impossible' : short ? 'warning' : 'ok',
+    placements,
+    excludedCount: 0,
+    layoutLabel: `혼합 ${mix.filter((line) => line.count > 0).length}종`,
+    mix
   };
 }
 

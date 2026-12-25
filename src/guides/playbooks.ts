@@ -2,6 +2,8 @@
 // 결과 수치(figures)는 데모 설정을 계산 엔진(calculateYield)으로 계산한 값이며,
 // tests/playbooks.test.ts가 같은 설정으로 다시 계산해 본문과 같은지 검사한다.
 // 구조는 e2e-playbook 스킬의 레지스트리 패턴(.agents/skills/e2e-playbook/references/registry-pattern.md)을 따른다.
+import { DEFAULT_CONFIG, getMargins } from '../features/yield-calc/calculate';
+import { effectiveArea, twoBlockFill } from '../features/yield-calc/layout';
 import type { PanelConfig, PlacementMode } from '../features/yield-calc/types';
 
 /** 화면 경로 한 칸. focus는 분석 화면에서 포커스할 요소 id(없으면 분석 화면만 연다) */
@@ -48,6 +50,15 @@ export interface Playbook {
 }
 
 const JUMBO: Partial<PanelConfig> = { panelPreset: '1200x1000', panelW: 1200, panelH: 1000 };
+
+/** PB1-09·PB1-12: 메인 보드 12장 + 남는 자리에 서브 보드 */
+export const MIX_DEMO: PanelConfig['mixItems'] = [
+  { name: '메인', partW: 245, partH: 245, qty: 12 },
+  { name: '서브', partW: 120, partH: 80, qty: 0 }
+];
+
+/** PB1-11: 200×250을 정방향·90도 두 블록으로 채운 자유 배치안(앱의 "최대 채우기"와 같은 계산) */
+export const FREE_DEMO = twoBlockFill(effectiveArea(1000, 1000, getMargins(DEFAULT_CONFIG)), 200, 250, 2, [], true);
 
 export const PLAYBOOKS: Playbook[] = [
   {
@@ -256,6 +267,106 @@ export const PLAYBOOKS: Playbook[] = [
             tips: [
               'inch 입력칸은 소수 셋째 자리까지 받습니다(예: 9.7).',
               '단위를 바꿔도 이력·프리셋의 값은 같은 조건으로 다시 열립니다.'
+            ]
+          }
+        ]
+      },
+      {
+        id: 'pb1-ch4',
+        title: '4장. 혼합·금지구역·자유 배치와 보고',
+        intro: '격자 하나로 끝나지 않는 상황입니다. 여러 제품을 한 원판에 섞고, 원판 안쪽의 쿠폰 자리를 피하고, 손으로 다듬은 배치안을 남겨 엑셀로 보고합니다.',
+        scenarios: [
+          {
+            id: 'PB1-09',
+            question: '메인 보드 12장 주문에 서브 보드도 급하다. 한 원판에 같이 놓을 수 있나?',
+            demo: { label: '레귤러 · 메인 245×245 12장 + 서브 120×80 최대', config: { mixItems: MIX_DEMO }, placementMode: 'mix' },
+            path: [
+              { label: '분석', focus: 'cfg-mode-mix' },
+              { label: '규격 설정 › 배열 방식 › 혼합 배치', focus: 'cfg-mode-mix' }
+            ],
+            setup: '데모를 열면 배열 방식이 혼합 배치이고, 제품 목록에 메인(목표 12장)과 서브(목표 0 = 남는 자리 최대)가 들어 있습니다.',
+            steps: [
+              '분석 결과 아래 표에서 제품별 목표와 실제 배치 수를 봅니다.',
+              '캔버스에서 제품마다 다른 색으로 놓인 자리를 확인합니다.',
+              '서브의 목표를 30으로 바꿔 부족 수량이 어떻게 표시되는지 봅니다.'
+            ],
+            figures: { mainCount: '12 PCS', subCount: '22 PCS', totalCount: '34 PCS', util: '93.2%' },
+            result: '메인 12 PCS를 먼저 놓고 남는 자리에 서브 22 PCS가 들어가 모두 34 PCS, 원판 활용률 93.2%입니다.',
+            meaning: '메인만 16장 놓는 것(96.0%)보다 활용률은 조금 낮지만, 원판 한 장으로 두 주문을 함께 진행할 수 있습니다.',
+            decision: '서브 주문이 22장 이하이면 메인과 같은 원판으로 묶고, 더 많으면 서브 전용 원판을 따로 계산합니다.',
+            tips: [
+              '목록 위에 있는 제품부터 놓습니다. 꼭 필요한 수량은 위로 올리고 목표 수량을 넣습니다.',
+              '혼합 원판은 라우팅 경로가 복잡해지므로 CAM 담당자와 공구 경로를 함께 확인합니다.'
+            ]
+          },
+          {
+            id: 'PB1-10',
+            question: '원판 한가운데 30×30 mm 테스트 쿠폰 자리가 필요하다. 몇 장이 빠지나?',
+            demo: { label: '레귤러 · 245×245 · 중앙 금지구역 30×30', config: { keepOuts: [{ x: 485, y: 485, w: 30, h: 30 }] } },
+            path: [
+              { label: '분석', focus: 'cfg-keepout-add' },
+              { label: '규격 설정 › 고급 공정 옵션 › 금지구역 추가', focus: 'cfg-keepout-add' }
+            ],
+            setup: '데모를 열면 원판 한가운데(X 485, Y 485)에 30×30 mm 금지구역이 들어간 상태로 계산됩니다.',
+            steps: [
+              '총 수량과 결과 아래 "금지구역 때문에 n칸 제외" 문구를 봅니다.',
+              '구역1 X를 40, Y를 480, 가로·세로를 40으로 바꿔 왼쪽 레일 가까이로 옮깁니다.',
+              '구역을 지우고 왼쪽 여백(고급 공정 옵션의 변별 여백)을 넓히는 경우와 비교합니다.'
+            ],
+            figures: { centerCount: '12 PCS', excluded: '4칸', nearRailCount: '14 PCS', baseCount: '16 PCS' },
+            result: '한가운데 쿠폰은 네 제품이 만나는 모서리에 걸려 4칸이 빠지고 12 PCS가 됩니다. 쿠폰을 왼쪽 레일 가까이로 옮기면 14 PCS, 쿠폰이 없으면 16 PCS입니다.',
+            meaning: '쿠폰 하나의 위치가 원판당 4장을 좌우합니다. 제품 사이 모서리는 가장 비싼 자리입니다.',
+            decision: '쿠폰은 레일(여백) 안이나 남는 띠(잔여 가로·세로)에 두도록 CAM 기준을 정합니다.',
+            tips: [
+              '금지구역과 제품 사이에도 제품 GAP만큼 간격을 둡니다.',
+              '여백(레일) 안에만 있는 구역은 이미 여백으로 빠지므로 수량에 영향이 없습니다.'
+            ]
+          },
+          {
+            id: 'PB1-11',
+            question: '200×250 mm 제품이 격자로는 12장뿐이다. 방향을 섞으면 더 들어가나?',
+            demo: { label: '레귤러 · 200×250 · 자유 배치(최대 채우기)', config: { partW: 200, partH: 250, freeParts: FREE_DEMO }, placementMode: 'free' },
+            path: [
+              { label: '분석', focus: 'cfg-mode-free' },
+              { label: '규격 설정 › 배열 방식 › 자유 배치', focus: 'cfg-mode-free' }
+            ],
+            setup: '데모를 열면 자유 배치로, 왼쪽은 90도·오른쪽은 정방향으로 채운 배치안이 열립니다.',
+            steps: [
+              '배열 방식을 자동 최적으로 바꿔 격자 수량과 활용률을 봅니다.',
+              '다시 자유 배치로 돌아와 "최대 채우기"를 누릅니다.',
+              '캔버스에서 제품 한 장을 눌러 지우고, 빈 곳을 눌러 다시 놓아 봅니다.',
+              '"배치안 저장"으로 이름을 붙여 저장하고 이력·프리셋 탭에서 다시 엽니다.'
+            ],
+            figures: { gridCount: '12 PCS', gridUtil: '60.0%', freeCount: '15 PCS', freeUtil: '75.0%' },
+            result: '격자는 12 PCS(활용률 60.0%)지만, 방향을 두 블록으로 섞은 자유 배치는 15 PCS(75.0%)가 들어갑니다.',
+            meaning: '한 방향 격자만 보면 원판당 3장을 놓칩니다. 길쭉한 제품일수록 방향을 섞는 효과가 큽니다.',
+            decision: '설비가 회전 혼합 배치를 받을 수 있으면 자유 배치안을 표준 배치로 저장해 씁니다.',
+            tips: [
+              '빈 곳을 누르면 가장자리와 이웃 제품에 GAP만큼 붙어 놓입니다. 겹치거나 영역 밖이면 빨갛게 표시하고 배치 불가로 판정합니다.',
+              '저장한 배치안은 링크·설정 파일·엑셀에도 그대로 담깁니다.'
+            ]
+          },
+          {
+            id: 'PB1-12',
+            question: '구매팀이 혼합 원판의 견적 근거를 엑셀로 달라고 한다.',
+            demo: { label: 'PB1-09와 같은 혼합 배치', config: { mixItems: MIX_DEMO }, placementMode: 'mix' },
+            path: [
+              { label: '분석', focus: 'cfg-export-xlsx' },
+              { label: '왼쪽 내보내기 · 공유 › 엑셀 저장', focus: 'cfg-export-xlsx' }
+            ],
+            setup: '데모를 열면 PB1-09의 혼합 배치(메인 12 + 서브 22)로 계산됩니다.',
+            steps: [
+              '왼쪽 아래 "엑셀 저장"을 누릅니다.',
+              '받은 PCB_Yield_Result.xlsx를 열어 시트 "결과"와 "배치"를 확인합니다.',
+              '배치 시트의 행 수가 총 수량과 같은지 봅니다.'
+            ],
+            figures: { sheets: '결과, 배치', placementRows: '34행', totalCount: '34 PCS' },
+            result: '파일에는 시트 두 개(결과, 배치)가 있고, 배치 시트에는 제품마다 한 행씩 34행이 들어 있어 총 수량 34 PCS와 맞습니다.',
+            meaning: '입력 조건·판정·제품별 수량과 위치가 한 파일에 남아, 받는 사람이 앱 없이도 근거를 확인할 수 있습니다.',
+            decision: '견적·구매 요청에는 엑셀 파일을, 화면 설명에는 PNG나 인쇄 리포트를 함께 붙입니다.',
+            tips: [
+              '길이는 화면 단위와 상관없이 mm로 저장됩니다.',
+              '같은 조건을 다시 열어야 하면 설정 파일이나 링크를 함께 보냅니다.'
             ]
           }
         ]

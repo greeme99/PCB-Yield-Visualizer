@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { calculateYield, DEFAULT_CONFIG, presetToPanel } from '../features/yield-calc/calculate';
+import { calculateYield, DEFAULT_CONFIG, getMargins, presetToPanel } from '../features/yield-calc/calculate';
+import { activeKeepOuts, effectiveArea, freePartRect, snapFreePart, twoBlockFill } from '../features/yield-calc/layout';
 import type { PanelConfig, PlacementMode, ThemeMode } from '../features/yield-calc/types';
 import {
   clearConfig,
@@ -30,6 +31,8 @@ interface AppState {
   compareA: { config: PanelConfig; placementMode: PlacementMode } | null;
   /** F-19: 비교용 제품 목록(최대 8개) */
   products: SavedProduct[];
+  /** 자유 배치에서 새로 놓을 제품 방향 */
+  freeRotated: boolean;
   setConfig: (patch: Partial<PanelConfig>) => void;
   setTheme: (theme: ThemeMode) => void;
   setPlacementMode: (mode: PlacementMode) => void;
@@ -43,6 +46,14 @@ interface AppState {
   clearCompareA: () => void;
   addProduct: (product: Omit<SavedProduct, 'id'>) => void;
   removeProduct: (id: string) => void;
+  setFreeRotated: (rotated: boolean) => void;
+  /** 자유 배치: 누른 자리(원판 mm)에 놓거나, 제품 위면 지움 */
+  freeClick: (point: { x: number; y: number }) => 'added' | 'removed' | 'blocked';
+  /** 자유 배치: 자동 격자 배치를 출발점으로 가져옴 */
+  freeFromGrid: () => void;
+  /** 자유 배치: 정방향·90도 두 블록으로 최대한 채움 */
+  freeFillMax: () => void;
+  freeClear: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -55,6 +66,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   presets: typeof localStorage === 'undefined' ? [] : loadPresets(),
   compareA: null,
   products: typeof localStorage === 'undefined' ? [] : loadProducts(),
+  freeRotated: false,
   setConfig: (patch) => set((state) => {
     const nextConfig = { ...state.config, ...patch };
     const panel = patch.panelPreset ? presetToPanel(patch.panelPreset) : null;
@@ -117,6 +129,40 @@ export const useAppStore = create<AppState>((set, get) => ({
     saveProducts(next);
     set({ products: next });
   },
+  setFreeRotated: (freeRotated) => set({ freeRotated }),
+  freeClick: (point) => {
+    const { config, freeRotated, setConfig } = get();
+    const parts = config.freeParts ?? [];
+    const hit = parts.findIndex((p) => {
+      const r = freePartRect(p, config.partW, config.partH);
+      return point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h;
+    });
+    if (hit >= 0) {
+      setConfig({ freeParts: parts.filter((_, i) => i !== hit) });
+      return 'removed';
+    }
+    const area = effectiveArea(config.panelW, config.panelH, getMargins(config));
+    const others = parts.map((p) => freePartRect(p, config.partW, config.partH));
+    const spot = snapFreePart(point, freeRotated, config.partW, config.partH, config.gap, area, activeKeepOuts(config.keepOuts, area), others);
+    if (!spot) return 'blocked';
+    setConfig({ freeParts: [...parts, spot] });
+    return 'added';
+  },
+  freeFromGrid: () => {
+    const { config, setConfig } = get();
+    const grid = calculateYield(config, 'auto');
+    setConfig({ freeParts: grid.placements.map((p) => ({ x: p.x, y: p.y, rotated: grid.isRotated })) });
+  },
+  freeFillMax: () => {
+    const { config, setConfig } = get();
+    const area = effectiveArea(config.panelW, config.panelH, getMargins(config));
+    const allowRotate = config.rotateMode === 'auto';
+    const keepOuts = activeKeepOuts(config.keepOuts, area);
+    let parts = twoBlockFill(area, config.partW, config.partH, config.gap, keepOuts, allowRotate);
+    if (config.rotateMode === '90') parts = twoBlockFill(area, config.partH, config.partW, config.gap, keepOuts, false).map((p) => ({ ...p, rotated: true }));
+    setConfig({ freeParts: parts });
+  },
+  freeClear: () => get().setConfig({ freeParts: [] }),
   removeProduct: (id) => {
     const next = get().products.filter((item) => item.id !== id);
     saveProducts(next);

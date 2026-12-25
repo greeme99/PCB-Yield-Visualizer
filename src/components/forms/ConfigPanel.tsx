@@ -1,7 +1,8 @@
 import { RotateCcw, Save } from 'lucide-react';
-import { useEffect, useId, useState, type ChangeEvent } from 'react';
-import { formatInputValue, fromDisplayLength, inputStep, toDisplayLength } from '../../features/yield-calc/units';
+import { CountField, FieldMessages, LengthField, type FieldKey } from './fields';
 import type { PanelConfig, PlacementMode } from '../../features/yield-calc/types';
+import type { ReactNode } from 'react';
+import { KeepOutEditor } from './LayoutEditors';
 import type { ValidationIssue } from '../../features/validation/validate';
 
 interface ConfigPanelProps {
@@ -12,117 +13,8 @@ interface ConfigPanelProps {
   onPlacementModeChange: (mode: PlacementMode) => void;
   onReset: () => void;
   onSavePreset: (name: string) => void;
-}
-
-/**
- * D-02·D-04: 입력 중인 문자열을 그대로 유지한다.
- * - 빈 칸이나 숫자가 아닌 값은 저장하지 않는다(0으로 계산되지 않음).
- * - 매 키 입력마다 소수 자릿수로 다시 그리지 않아 1.5, 9.7 같은 소수를 자연스럽게 입력할 수 있다.
- * - 포커스가 빠지면 저장된 값으로 표시를 정리한다.
- */
-function useDraftNumber(display: string, commit: (value: number) => void) {
-  const [draft, setDraft] = useState(display);
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) {
-      setDraft(display);
-      return;
-    }
-    // X-04: 입력칸에 포커스가 있는 동안 바깥에서 값이 바뀌면(설정 파일 열기·이력 적용 등) 새 값을 보여 줌.
-    // 내가 입력한 값의 표시 반올림(1.50 → 1.5, inch 셋째 자리)만큼의 차이는 무시해 타이핑을 방해하지 않음
-    setDraft((current) => (Math.abs(Number(current) - Number(display)) > 0.01 ? display : current));
-  }, [display, focused]);
-
-  return {
-    value: focused ? draft : display,
-    onFocus: () => {
-      setDraft(display);
-      setFocused(true);
-    },
-    onBlur: () => {
-      setFocused(false);
-      setDraft(display);
-    },
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      const text = event.target.value;
-      setDraft(text);
-      if (text.trim() === '') return;
-      const value = Number(text);
-      if (Number.isFinite(value)) commit(value);
-    }
-  };
-}
-
-type FieldKey = ValidationIssue['field'];
-
-/** 해당 입력칸 바로 아래에 오류(빨강)·경고(주황) 문구를 표시 */
-function FieldMessages({ issues }: { issues: ValidationIssue[] }) {
-  return (
-    <>
-      {issues.map((issue) => (
-        <div
-          className={`message message-${issue.severity}`}
-          role={issue.severity === 'error' ? 'alert' : 'status'}
-          key={`${issue.field}-${issue.message}`}
-        >
-          {issue.message}
-        </div>
-      ))}
-    </>
-  );
-}
-
-function stateClass(issues: ValidationIssue[]) {
-  if (issues.some((issue) => issue.severity === 'error')) return ' input-error';
-  if (issues.some((issue) => issue.severity === 'warning')) return ' input-warning';
-  return '';
-}
-
-function LengthField({
-  label,
-  valueMm,
-  minMm = 0,
-  unit,
-  issues = [],
-  onChange
-}: {
-  label: string;
-  valueMm: number;
-  minMm?: number;
-  unit: PanelConfig['unit'];
-  issues?: ValidationIssue[];
-  onChange: (valueMm: number) => void;
-}) {
-  const draft = useDraftNumber(formatInputValue(valueMm, unit), (value) => onChange(fromDisplayLength(value, unit)));
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        className={`input${stateClass(issues)}`}
-        type="number"
-        min={toDisplayLength(minMm, unit)}
-        step={inputStep(unit)}
-        aria-invalid={issues.some((issue) => issue.severity === 'error') || undefined}
-        {...draft}
-      />
-      <FieldMessages issues={issues} />
-    </div>
-  );
-}
-
-function CountField({ label, value, issues = [], onChange }: { label: string; value: number; issues?: ValidationIssue[]; onChange: (value: number) => void }) {
-  const draft = useDraftNumber(String(value), (next) => onChange(Math.max(0, Math.floor(next))));
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} className={`input${stateClass(issues)}`} type="number" min={0} step={1} {...draft} />
-      <FieldMessages issues={issues} />
-    </div>
-  );
+  /** 배열 방식별 추가 입력(자유 배치 조작, 혼합 제품 목록) */
+  modePanel?: ReactNode;
 }
 
 export function ConfigPanel({
@@ -132,7 +24,8 @@ export function ConfigPanel({
   onChange,
   onPlacementModeChange,
   onReset,
-  onSavePreset
+  onSavePreset,
+  modePanel
 }: ConfigPanelProps) {
   const unitLabel = config.unit === 'inch' ? 'inch' : 'mm';
   const of = (field: FieldKey) => issues.filter((issue) => issue.field === field);
@@ -198,9 +91,10 @@ export function ConfigPanel({
           <LengthField label={`제품 GAP (${unitLabel})`} unit={config.unit} valueMm={config.gap} issues={of('gap')} onChange={(gap) => onChange({ gap })} />
           <div className="field full">
             <label id="cfg-placement-label">배열 방식</label>
-            <div className="segmented stable-segmented" role="group" aria-labelledby="cfg-placement-label">
-              <button className={`button ${placementMode === 'auto' ? 'active' : ''}`} aria-pressed={placementMode === 'auto'} onClick={() => onPlacementModeChange('auto')}>자동 최적</button>
-              <button className={`button ${placementMode === 'manual' ? 'active' : ''}`} aria-pressed={placementMode === 'manual'} onClick={() => onPlacementModeChange('manual')}>수동 고정</button>
+            <div className="segmented stable-segmented four-modes" role="group" aria-labelledby="cfg-placement-label">
+              {([['auto', '자동 최적'], ['manual', '수동 고정'], ['free', '자유 배치'], ['mix', '혼합 배치']] as const).map(([mode, label]) => (
+                <button key={mode} id={`cfg-mode-${mode}`} className={`button ${placementMode === mode ? 'active' : ''}`} aria-pressed={placementMode === mode} onClick={() => onPlacementModeChange(mode)}>{label}</button>
+              ))}
             </div>
           </div>
           {placementMode === 'manual' && (
@@ -210,6 +104,7 @@ export function ConfigPanel({
             </>
           )}
         </div>
+        {modePanel}
         {general.length > 0 && (
           <div className="mt-2 grid gap-2">
             <FieldMessages issues={general} />
@@ -218,7 +113,7 @@ export function ConfigPanel({
       </fieldset>
 
       {/* F-21: 공정 제약 — 변마다 다른 여백(클램프 레일·툴링홀·가이드홀 자리) */}
-      <details className="mt-3 advanced-options" open={config.marginMode === 'custom'}>
+      <details className="mt-3 advanced-options" open={config.marginMode === 'custom' || (config.keepOuts?.length ?? 0) > 0}>
         <summary className="mini-label">고급 공정 옵션</summary>
         <div className="form-grid mt-2">
           <div className="field full check-field">
@@ -242,8 +137,9 @@ export function ConfigPanel({
           )}
         </div>
         <p className="muted mt-2 option-note">
-          툴링홀·가이드홀은 보통 클램프 레일(여백) 안에 둡니다. 구멍 자리만큼 해당 변의 여백을 넓혀 반영하세요. V-cut은 제품 GAP을 0에 가깝게 두면 됩니다.
+          툴링홀·가이드홀이 클램프 레일(여백) 안에 있으면 해당 변의 여백을 넓혀 반영하세요. 원판 안쪽에 있으면 아래 금지구역으로 넣습니다. V-cut은 제품 GAP을 0에 가깝게 두면 됩니다.
         </p>
+        <KeepOutEditor config={config} onChange={onChange} />
       </details>
 
       <div className="toolbar mt-3">

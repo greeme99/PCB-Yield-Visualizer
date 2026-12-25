@@ -54,5 +54,8 @@ function conditionSummary(config: PanelConfig, placementMode?: PlacementMode) {
     rotateText[config.rotateMode]
   ];
   if (placementMode === 'manual') parts.push(`수동 ${config.manualCols}x${config.manualRows}`);
+  if (placementMode === 'free') parts.push(`자유 배치 ${config.freeParts?.length ?? 0}장`);
+  if (placementMode === 'mix') parts.push(`혼합 ${(config.mixItems ?? []).map((item) => item.name).join('·')}`);
+  if (config.keepOuts?.length) parts.push(`금지구역 ${config.keepOuts.length}곳`);
   return parts.join(' · ');
 }

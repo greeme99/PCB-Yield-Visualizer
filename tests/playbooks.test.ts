@@ -5,7 +5,8 @@ import { calculateOptimizationGuide, calculateYield, DEFAULT_CONFIG } from '../s
 import type { PanelConfig, PlacementMode } from '../src/features/yield-calc/types';
 import { formatInputValue, formatLength } from '../src/features/yield-calc/units';
 import { hasBlockingIssue, validateConfig } from '../src/features/validation/validate';
-import { allScenarios, PLAYBOOKS, type PlaybookScenario } from '../src/guides/playbooks';
+import { allScenarios, FREE_DEMO, MIX_DEMO, PLAYBOOKS, type PlaybookScenario } from '../src/guides/playbooks';
+import { buildWorkbook } from '../src/services/export/xlsx';
 import { MANUAL_TOPICS } from '../src/guides/manual';
 
 const JUMBO = { panelPreset: '1200x1000', panelW: 1200, panelH: 1000 } as const;
@@ -18,6 +19,27 @@ const byId = (id: string) => allScenarios().find((s) => s.id === id) as Playbook
 const demoResult = (s: PlaybookScenario) => run(s.demo.config, s.demo.placementMode ?? 'auto');
 
 const expected: Record<string, () => Record<string, string>> = {
+  'PB1-09': () => {
+    const r = run({ mixItems: MIX_DEMO }, 'mix');
+    return { mainCount: pcs(r.mix![0].count), subCount: pcs(r.mix![1].count), totalCount: pcs(r.fit.count), util: pct(r.efficiency) };
+  },
+  'PB1-10': () => {
+    const center = run({ keepOuts: [{ x: 485, y: 485, w: 30, h: 30 }] });
+    const nearRail = run({ keepOuts: [{ x: 40, y: 480, w: 40, h: 40 }] });
+    return { centerCount: pcs(center.fit.count), excluded: `${center.excludedCount}칸`, nearRailCount: pcs(nearRail.fit.count), baseCount: pcs(run({}).fit.count) };
+  },
+  'PB1-11': () => {
+    const grid = run({ partW: 200, partH: 250 });
+    const free = run({ partW: 200, partH: 250, freeParts: FREE_DEMO }, 'free');
+    expect(free.status).toBe('ok');
+    return { gridCount: pcs(grid.fit.count), gridUtil: pct(grid.efficiency), freeCount: pcs(free.fit.count), freeUtil: pct(free.efficiency) };
+  },
+  'PB1-12': () => {
+    const c = { ...DEFAULT_CONFIG, mixItems: MIX_DEMO };
+    const r = calculateYield(c, 'mix');
+    const wb = buildWorkbook({ config: c, placementMode: 'mix' }, r, calculateOptimizationGuide(c));
+    return { sheets: wb.sheets.map((sh) => sh.name).join(', '), placementRows: `${wb.sheets[1].rows.length - 1}행`, totalCount: pcs(r.fit.count) };
+  },
   'PB1-01': () => {
     const regular = run({});
     const jumbo = run({ ...JUMBO });
@@ -113,7 +135,7 @@ describe('Playbook-01 수치 검증', () => {
       expect(scenario.figures).toEqual(values);
       // 결과 문장에 수치가 실제로 들어 있어야 한다(수치만 바꾸고 문장을 안 고치는 실수 방지)
       for (const v of Object.values(values)) {
-        const bare = v.replace(/ PCS$| mm$| in$|장$/, '');
+        const bare = v.replace(/ PCS$| mm$| in$|장$|칸$|행$/, '');
         expect(`${scenario.result} ${scenario.steps.join(' ')}`, `${scenario.id} 결과 문장에 ${v} 없음`).toContain(bare);
       }
     });
@@ -123,7 +145,7 @@ describe('Playbook-01 수치 검증', () => {
     for (const s of allScenarios()) {
       expect(hasBlockingIssue(validateConfig({ ...DEFAULT_CONFIG, ...s.demo.config }))).toBe(false);
       const r = demoResult(s);
-      expect(r.status).toBe(s.id === 'PB1-03' ? 'impossible' : 'ok');
+      expect(r.status, s.id).toBe(s.id === 'PB1-03' ? 'impossible' : 'ok');
     }
   });
 
@@ -153,7 +175,7 @@ describe('가이드 레지스트리 구조', () => {
   });
 
   it('경로 링크의 focus 대상은 화면에 있는 id만 쓴다', () => {
-    const known = new Set(['cfg-panel-preset', 'cfg-unit', 'cfg-rotate', 'tab-guide', 'tab-history', 'tab-compare', 'tab-glossary']);
+    const known = new Set(['cfg-panel-preset', 'cfg-unit', 'cfg-rotate', 'cfg-mode-free', 'cfg-mode-mix', 'cfg-keepout-add', 'cfg-export-xlsx', 'tab-guide', 'tab-history', 'tab-compare', 'tab-glossary']);
     const focuses = [...allScenarios().flatMap((s) => s.path), ...MANUAL_TOPICS.flatMap((t) => t.path)]
       .map((p) => p.focus)
       .filter(Boolean) as string[];

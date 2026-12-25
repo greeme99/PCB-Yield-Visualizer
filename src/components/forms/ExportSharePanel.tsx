@@ -1,4 +1,5 @@
-import { FileJson, FileSpreadsheet, FolderOpen, Link2, Printer } from 'lucide-react';
+import { FileJson, FileSpreadsheet, FolderOpen, Link2, Printer, Sheet } from 'lucide-react';
+import { buildWorkbook, downloadBytes } from '../../services/export/xlsx';
 import { useRef, useState } from 'react';
 import type { OptimizationGuide, PanelConfig, PlacementMode, YieldResult } from '../../features/yield-calc/types';
 import { buildShareUrl, downloadText, fromSetupJson, toResultCsv, toSetupJson, type SharedSetup } from '../../services/export/share';
@@ -51,6 +52,10 @@ export function ExportSharePanel({ config, placementMode, result, guide, onLoad 
           <FileSpreadsheet size={15} />
           CSV 저장
         </button>
+        <button id="cfg-export-xlsx" className="button" onClick={() => downloadBytes(buildWorkbook(setup, result, guide).bytes, 'PCB_Yield_Result.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>
+          <Sheet size={15} />
+          엑셀 저장
+        </button>
         <button className="button" onClick={() => window.print()}>
           <Printer size={15} />
           리포트 인쇄
@@ -63,7 +68,7 @@ export function ExportSharePanel({ config, placementMode, result, guide, onLoad 
           <FileJson size={15} />
           설정 파일 저장
         </button>
-        <button className="button full" onClick={() => fileRef.current?.click()}>
+        <button className="button" onClick={() => fileRef.current?.click()}>
           <FolderOpen size={15} />
           설정 파일 열기
         </button>

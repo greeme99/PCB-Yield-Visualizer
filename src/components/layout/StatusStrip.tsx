@@ -17,7 +17,7 @@ export function StatusStrip({ config, result }: { config: PanelConfig; result: Y
   const kpis: [string, string][] = [
     ['총 수량', `${result.fit.count} PCS`],
     ['원판 활용률', impossible ? dash : `${result.efficiency.toFixed(1)}%`],
-    ['배열', impossible && !hasOverflow ? dash : `${result.fit.cols} x ${result.fit.rows}`],
+    ['배열', impossible && !hasOverflow ? dash : result.layoutLabel],
     [
       hasOverflow ? '초과 가로/세로' : '잔여 가로/세로',
       hasOverflow
