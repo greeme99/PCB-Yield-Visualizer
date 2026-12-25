@@ -1,5 +1,5 @@
 import { RotateCcw, Save } from 'lucide-react';
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useState, type ChangeEvent } from 'react';
 import { formatInputValue, fromDisplayLength, inputStep, toDisplayLength } from '../../features/yield-calc/units';
 import type { PanelConfig, PlacementMode } from '../../features/yield-calc/types';
 import type { ValidationIssue } from '../../features/validation/validate';
@@ -89,10 +89,12 @@ function LengthField({
   onChange: (valueMm: number) => void;
 }) {
   const draft = useDraftNumber(formatInputValue(valueMm, unit), (value) => onChange(fromDisplayLength(value, unit)));
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <input
+        id={id}
         className={`input${stateClass(issues)}`}
         type="number"
         min={toDisplayLength(minMm, unit)}
@@ -107,10 +109,11 @@ function LengthField({
 
 function CountField({ label, value, issues = [], onChange }: { label: string; value: number; issues?: ValidationIssue[]; onChange: (value: number) => void }) {
   const draft = useDraftNumber(String(value), (next) => onChange(Math.max(0, Math.floor(next))));
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
-      <input className={`input${stateClass(issues)}`} type="number" min={0} step={1} {...draft} />
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className={`input${stateClass(issues)}`} type="number" min={0} step={1} {...draft} />
       <FieldMessages issues={issues} />
     </div>
   );
@@ -140,7 +143,7 @@ export function ConfigPanel({
         <legend className="group-title">원판</legend>
         <div className="form-grid">
           <div className="field full">
-            <label>원판 규격</label>
+            <label htmlFor="cfg-panel-preset">원판 규격</label>
             <select id="cfg-panel-preset" className="select" value={config.panelPreset} onChange={(event) => onChange({ panelPreset: event.target.value as PanelConfig['panelPreset'] })}>
               <option value="1000x1000">1000 x 1000 (레귤러)</option>
               <option value="1200x1000">1200 x 1000 (점보)</option>
@@ -148,7 +151,7 @@ export function ConfigPanel({
             </select>
           </div>
           <div className="field full">
-            <label>단위</label>
+            <label htmlFor="cfg-unit">단위</label>
             <select id="cfg-unit" className="select" value={config.unit} onChange={(event) => onChange({ unit: event.target.value as PanelConfig['unit'] })}>
               <option value="mm">mm</option>
               <option value="inch">inch</option>
@@ -169,7 +172,7 @@ export function ConfigPanel({
           <LengthField label={`제품 W (${unitLabel})`} minMm={10} unit={config.unit} valueMm={config.partW} issues={of('partW')} onChange={(partW) => onChange({ partW })} />
           <LengthField label={`제품 H (${unitLabel})`} minMm={10} unit={config.unit} valueMm={config.partH} issues={of('partH')} onChange={(partH) => onChange({ partH })} />
           <div className="field full">
-            <label>회전 옵션</label>
+            <label htmlFor="cfg-rotate">회전 옵션</label>
             <select id="cfg-rotate" className="select" value={config.rotateMode} onChange={(event) => onChange({ rotateMode: event.target.value as PanelConfig['rotateMode'] })}>
               <option value="auto">최적 수량 (자동)</option>
               <option value="0">정방향 고정</option>
@@ -185,10 +188,10 @@ export function ConfigPanel({
           <LengthField label={`외곽 로스 (${unitLabel})`} unit={config.unit} valueMm={config.borderLoss} issues={of('borderLoss')} onChange={(borderLoss) => onChange({ borderLoss })} />
           <LengthField label={`제품 GAP (${unitLabel})`} unit={config.unit} valueMm={config.gap} issues={of('gap')} onChange={(gap) => onChange({ gap })} />
           <div className="field full">
-            <label>배열 방식</label>
-            <div className="segmented stable-segmented">
-              <button className={`button ${placementMode === 'auto' ? 'active' : ''}`} onClick={() => onPlacementModeChange('auto')}>자동 최적</button>
-              <button className={`button ${placementMode === 'manual' ? 'active' : ''}`} onClick={() => onPlacementModeChange('manual')}>수동 고정</button>
+            <label id="cfg-placement-label">배열 방식</label>
+            <div className="segmented stable-segmented" role="group" aria-labelledby="cfg-placement-label">
+              <button className={`button ${placementMode === 'auto' ? 'active' : ''}`} aria-pressed={placementMode === 'auto'} onClick={() => onPlacementModeChange('auto')}>자동 최적</button>
+              <button className={`button ${placementMode === 'manual' ? 'active' : ''}`} aria-pressed={placementMode === 'manual'} onClick={() => onPlacementModeChange('manual')}>수동 고정</button>
             </div>
           </div>
           {placementMode === 'manual' && (

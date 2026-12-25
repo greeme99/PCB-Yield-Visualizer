@@ -60,7 +60,7 @@ test.beforeEach(async ({ page }) => {
 // ---------- 정상 흐름 (N) ----------
 
 test.describe('정상 흐름', () => {
-  test('N-01 초기 로드 기본값', async ({ page }) => {
+  test('N-01 초기 로드 기본값 @smoke', async ({ page }) => {
     await expectSummary(page, { count: '16 PCS', simple: '96.0%', process: '98.0%', array: '4 x 4', remain: '4 mm / 4 mm' });
   });
 
@@ -95,7 +95,7 @@ test.describe('정상 흐름', () => {
     await expect(page.locator('.statusbar')).toContainText('90도 적용');
   });
 
-  test('N-06 최적화 가이드 적용', async ({ page }) => {
+  test('N-06 최적화 가이드 적용 @smoke', async ({ page }) => {
     await page.locator('.guide-card').filter({ hasText: '가로 1줄 추가 가능' }).getByRole('button').click();
     await expect(input(page, W)).toHaveValue('196');
     await expectSummary(page, { count: '20 PCS', array: '5 x 4', remain: '2 mm / 4 mm' });
@@ -163,7 +163,7 @@ test.describe('정상 흐름', () => {
 // ---------- 화면 구성 (L): 3단 레이아웃 개편 ----------
 
 test.describe('화면 구성', () => {
-  test('L-01 입력·캔버스·판정 패널 3단과 상태 스트립', async ({ page }) => {
+  test('L-01 입력·캔버스·판정 패널 3단과 상태 스트립 @smoke', async ({ page }) => {
     await expect(page.getByRole('complementary', { name: '입력' })).toBeVisible();
     await expect(page.locator('canvas')).toBeVisible();
     await expect(page.getByRole('complementary', { name: '판정 패널' })).toBeVisible();
@@ -208,7 +208,7 @@ test.describe('예외 흐름', () => {
     await expectSummary(page, { count: '0 PCS' });
   });
 
-  test('E-02 GAP 음수는 계산을 막아야 함', async ({ page }) => {
+  test('E-02 GAP 음수는 계산을 막아야 함 @smoke', async ({ page }) => {
     await input(page, GAP).fill('-1');
     await expect(messages(page)).toContainText('제품 간격은 0 이상');
     await expect(badge(page)).toHaveText('배치 불가', { timeout: 2000 });
@@ -241,7 +241,7 @@ test.describe('예외 흐름', () => {
     await expect(result(page, '총 수량')).toHaveText('16 PCS', { timeout: 2000 });
   });
 
-  test('E-07 도움말 표시', async ({ page }) => {
+  test('E-07 도움말 표시 @smoke', async ({ page }) => {
     await page.getByRole('button', { name: '도움말' }).click();
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2000 });
   });

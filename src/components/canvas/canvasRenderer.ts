@@ -243,9 +243,13 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   }
 
   if (result.fit.count > 0) {
-    drawDimension(ctx, ux, uy + result.fit.partH * scale, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 34, formatLength(result.fit.partW, config.unit, { compact: true }), partColor, false, labelBackground);
-    drawDimension(ctx, ux + result.fit.partW * scale, uy, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 40, formatLength(result.fit.partH, config.unit, { compact: true }), partColor, true, labelBackground);
-    if (config.gap > 0 && result.fit.cols > 1) {
+    // 좁은 화면(모바일)에서 제품이 작게 그려지면 치수 라벨끼리 겹치므로, 라벨이 들어갈 크기일 때만 표시
+    const roomy = result.fit.partW * scale >= 70 && result.fit.partH * scale >= 70;
+    if (roomy) {
+      drawDimension(ctx, ux, uy + result.fit.partH * scale, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 34, formatLength(result.fit.partW, config.unit, { compact: true }), partColor, false, labelBackground);
+      drawDimension(ctx, ux + result.fit.partW * scale, uy, ux + result.fit.partW * scale, uy + result.fit.partH * scale, 40, formatLength(result.fit.partH, config.unit, { compact: true }), partColor, true, labelBackground);
+    }
+    if (roomy && config.gap > 0 && result.fit.cols > 1) {
       const gapLabel = formatLength(config.gap, config.unit, { compact: true });
       drawDimension(ctx, ux + result.fit.partW * scale, py, ux + (result.fit.partW + config.gap) * scale, py, 44, gapLabel, gapColor, false, labelBackground);
     }
