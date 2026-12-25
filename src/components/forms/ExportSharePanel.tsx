@@ -52,7 +52,7 @@ export function ExportSharePanel({ config, placementMode, result, guide, onLoad 
           <FileSpreadsheet size={15} />
           CSV 저장
         </button>
-        <button className="button" onClick={() => downloadBytes(buildWorkbook(setup, result, guide).bytes, 'PCB_Yield_Result.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>
+        <button id="cfg-export-xlsx" className="button" onClick={() => downloadBytes(buildWorkbook(setup, result, guide).bytes, 'PCB_Yield_Result.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>
           <Sheet size={15} />
           엑셀 저장
         </button>

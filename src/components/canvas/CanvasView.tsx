@@ -125,7 +125,11 @@ export function CanvasView(props: Props) {
           setIsPanning(false);
           // 자유 배치: 끌지 않고 누르면 그 자리에 놓거나(빈 곳) 지움(제품 위)
           const moved = Math.abs(event.clientX - downAt.current.x) + Math.abs(event.clientY - downAt.current.y);
-          if (props.placementMode === 'free' && moved < 5 && props.onFreeClick) props.onFreeClick(panelPoint);
+          if (props.placementMode === 'free' && moved < 5 && props.onFreeClick && canvasRef.current) {
+            // 마우스 이동 이벤트를 기다리지 않고 누른 위치에서 바로 계산
+            const rect = canvasRef.current.getBoundingClientRect();
+            props.onFreeClick(canvasToPanelMm(props.config, props.zoom, { x: event.clientX - rect.left, y: event.clientY - rect.top }, view));
+          }
         }}
         onMouseLeave={() => {
           setIsPanning(false);

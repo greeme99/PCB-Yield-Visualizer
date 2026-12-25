@@ -93,7 +93,7 @@ export function ConfigPanel({
             <label id="cfg-placement-label">배열 방식</label>
             <div className="segmented stable-segmented four-modes" role="group" aria-labelledby="cfg-placement-label">
               {([['auto', '자동 최적'], ['manual', '수동 고정'], ['free', '자유 배치'], ['mix', '혼합 배치']] as const).map(([mode, label]) => (
-                <button key={mode} className={`button ${placementMode === mode ? 'active' : ''}`} aria-pressed={placementMode === mode} onClick={() => onPlacementModeChange(mode)}>{label}</button>
+                <button key={mode} id={`cfg-mode-${mode}`} className={`button ${placementMode === mode ? 'active' : ''}`} aria-pressed={placementMode === mode} onClick={() => onPlacementModeChange(mode)}>{label}</button>
               ))}
             </div>
           </div>

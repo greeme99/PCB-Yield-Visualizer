@@ -267,7 +267,8 @@ test.describe('기존 기능 빈칸 (C)', () => {
       await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('button', { name: '플레이북', exact: true }).click();
       await page.locator(`article#${s.id}`).getByRole('button', { name: '데모 열기' }).click();
       await expect(badge(page)).toHaveText(expected.status === 'impossible' ? '배치 불가' : '정상 계산');
-      await expect(result(page, '배열')).toHaveText(`${expected.fit.cols} x ${expected.fit.rows}`);
+      await expect(result(page, '배열')).toHaveText(expected.layoutLabel);
+      await expect(result(page, '총 수량')).toHaveText(`${expected.fit.count} PCS`);
     });
   }
 

@@ -22,7 +22,7 @@ export function KeepOutEditor({ config, onChange }: { config: PanelConfig; onCha
     <div className="keepout-editor mt-2">
       <div className="editor-head">
         <span className="field-label">원판 안쪽 금지구역 ({list.length}/{MAX_KEEPOUTS})</span>
-        <button className="button small-button" onClick={add} disabled={list.length >= MAX_KEEPOUTS}>
+        <button id="cfg-keepout-add" className="button small-button" onClick={add} disabled={list.length >= MAX_KEEPOUTS}>
           <Plus size={13} />
           금지구역 추가
         </button>

@@ -18,7 +18,7 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | 플레이북 | 주 메뉴 "플레이북", `#playbook` | `src/guides/playbooks.ts` 레지스트리 → `src/components/guides/PlaybookPage.tsx` |
 | 사용설명서 | 주 메뉴 "사용설명서", `#manual` | `src/guides/manual.ts` 레지스트리 → `src/components/guides/ManualPage.tsx` |
 
-분석 화면 안의 이동 대상(메뉴 경로 링크의 `focus`): `cfg-panel-preset`(원판 규격), `cfg-unit`(단위), `cfg-rotate`(회전 옵션),
+분석 화면 안의 이동 대상(메뉴 경로 링크의 `focus`): `cfg-panel-preset`(원판 규격), `cfg-unit`(단위), `cfg-rotate`(회전 옵션), `cfg-mode-auto|manual|free|mix`(배열 방식), `cfg-keepout-add`(금지구역 추가), `cfg-export-xlsx`(엑셀 저장),
 `tab-guide` / `tab-history` / `tab-compare` / `tab-glossary`(판정 패널 탭). 새 대상을 쓰면 `tests/playbooks.test.ts`의 허용 목록에도 넣는다.
 대화상자: 도움말(헤더 `?`). 내보내기: 헤더 "PNG 저장", 왼쪽 "내보내기 · 공유"(CSV 저장, 리포트 인쇄, 링크 복사, 설정 파일 저장·열기).
 공유 링크는 `?panel=..&w=..&h=..&gap=..&loss=..`(또는 `m=위,아래,왼쪽,오른쪽`)`&rot=..&unit=..[&mode=manual&cols=..&rows=..]` 형식이고, 열면 적용 후 주소에서 지운다.
@@ -38,7 +38,8 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | 공정 여유 | 외곽 로스(클램프 레일), 상·하·좌·우 변별 여백, GAP(라우팅 폭), 0·소수·음수 | E-01·E-02, B-03·B-05, F-01~F-03 |
 | 비교 | 조건 A ↔ 현재, 제품별 단독 계산 | F-04~F-06 |
 | 내보내기·공유 | CSV, 인쇄 리포트, 링크, 설정 파일 | F-07~F-11 |
-| 배열 방식 | 자동 최적 / 수동 고정, 수동 초과 시 배치 불가와 초과량 | E-05, P-07 |
+| 배열 방식 | 자동 최적 / 수동 고정 / 자유 배치 / 혼합 배치, 수동 초과 시 배치 불가와 초과량 | E-05, P-07, H-03~H-10 |
+| 금지구역 | 원판 안쪽 사각형, GAP 간격, 여백 안 구역 무시 | H-01·H-02, PB1-10 |
 | 판정 | 정상 계산 / 주의 필요(경고만) / 배치 불가(오류·0개·초과) | StatusStrip, ResultSummary |
 | 단위 | mm ↔ inch 전환 시 계산 불변, 입력칸 소수 자리 | N-08, B-06, P-10 |
 | 기록 | 이력 8건·중복 제외, 프리셋 10개·배열 방식 포함, 새로고침 유지 | N-09~11, B-07·08, X-01~03 |
@@ -65,6 +66,10 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | PB1-06 | GAP 2→3 mm 영향? | GAP 3 | 16 PCS 유지, 여유 4→1 mm |
 | PB1-07 | 196 mm 뒤 점보 전환? | 점보·196×245 | 24 PCS vs 레귤러 20 PCS, 활용률 같음 |
 | PB1-08 | inch 도면 검토 | inch | 9.646 in, 16 PCS, 가이드 7.726 in |
+| PB1-09 | 메인 12장 + 서브 같이? | 혼합 배치 | 12 + 22 = 34 PCS, 93.2% |
+| PB1-10 | 중앙 테스트 쿠폰 | 금지구역 30×30 | 12 PCS(4칸 제외), 레일 쪽 14, 없으면 16 |
+| PB1-11 | 방향 섞으면? | 자유 배치 200×250 | 격자 12 → 15 PCS |
+| PB1-12 | 견적 근거 엑셀 | 혼합 배치 | 시트 결과·배치, 34행 |
 
 새 플레이북을 더하면 ID 접두어(예: PB2-)를 바꾸고, `tests/playbooks.test.ts`의 `expected`에 검증식을 함께 넣는다.
 표준 조항(IPC 등)을 인용하려면 원문을 확인한 뒤 조항 번호와 요지만 쓴다. 확인하지 못한 수치는 "연습용 값"으로 표시한다.
@@ -77,9 +82,11 @@ e2e-playbook 범용 절차를 PCB Yield Visualizer(PCB 원판 위 제품 배열 
 | `tests/exploration.test.ts` | 탐색 결함 X-01~X-03 |
 | `tests/playbooks.test.ts` | 플레이북 수치·ID 유일성·경로 대상 |
 | `tests/features.test.ts` | 변별 여백(속성 포함), 링크·설정 파일 왕복, CSV |
+| `tests/layout.test.ts` | 금지구역, 자유 배치·두 블록 채우기, 혼합 배치(속성 포함), 엑셀 ZIP·CRC |
 | `e2e/scenarios.spec.ts` | N(14)·L(5)·E(8)·B(8) |
 | `e2e/guides.spec.ts` | 플레이북·사용설명서 메뉴, 데모 열기, 접근성(G-01~G-07) |
-| `e2e/features.spec.ts` | 기능 보완 F-01~F-12, 기존 기능 빈칸 C-01~C-09 |
+| `e2e/features.spec.ts` | 기능 보완 F-01~F-13, 기존 기능 빈칸 C-01~C-09 |
+| `e2e/layouts.spec.ts` | 금지구역·자유 배치·혼합 배치·엑셀 H-01~H-13 |
 | `e2e/visual.spec.ts`, `e2e/a11y.spec.ts` | 화면 회귀(테마 3 × PC·모바일), 접근성 |
 
 ## 6. 이 저장소에서 겪은 함정
