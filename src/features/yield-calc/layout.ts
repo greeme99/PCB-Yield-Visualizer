@@ -27,6 +27,11 @@ export function tooClose(a: Rect, b: Rect, clearance: number) {
   return a.x < b.x + b.w + clearance - EPS && b.x < a.x + a.w + clearance - EPS && a.y < b.y + b.h + clearance - EPS && b.y < a.y + a.h + clearance - EPS;
 }
 
+/** 유효영역과 겹치는 금지구역만(여백 안에 있는 구역은 이미 여백으로 빠짐) */
+export function activeKeepOuts(keepOuts: KeepOut[] | undefined, area: Area): KeepOut[] {
+  return (keepOuts ?? []).filter((k) => k.x < area.x + area.w - EPS && k.x + k.w > area.x + EPS && k.y < area.y + area.h - EPS && k.y + k.h > area.y + EPS);
+}
+
 export function hitsKeepOut(rect: Rect, keepOuts: KeepOut[], gap: number) {
   return keepOuts.some((k) => tooClose(rect, k, gap));
 }
@@ -215,7 +220,8 @@ export function packMix(items: MixItem[], area: Area, gap: number, keepOuts: Kee
   const fillers = items.map((item, i) => (item.qty === 0 ? i : -1)).filter((i) => i >= 0);
   let progressed = fillers.length > 0;
   let guard = 0;
-  while (progressed && guard < 5000) {
+  // 아주 작은 제품을 '최대'로 두면 수천 장이 되므로 2,000장에서 멈춤(화면 멈춤 방지)
+  while (progressed && guard < 5000 && placements.length < 2000) {
     progressed = false;
     for (const i of fillers) {
       if (place(i)) {

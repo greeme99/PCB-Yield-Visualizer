@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { calculateYield, DEFAULT_CONFIG, getMargins, presetToPanel } from '../features/yield-calc/calculate';
-import { effectiveArea, freePartRect, snapFreePart, twoBlockFill } from '../features/yield-calc/layout';
+import { activeKeepOuts, effectiveArea, freePartRect, snapFreePart, twoBlockFill } from '../features/yield-calc/layout';
 import type { PanelConfig, PlacementMode, ThemeMode } from '../features/yield-calc/types';
 import {
   clearConfig,
@@ -143,7 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     const area = effectiveArea(config.panelW, config.panelH, getMargins(config));
     const others = parts.map((p) => freePartRect(p, config.partW, config.partH));
-    const spot = snapFreePart(point, freeRotated, config.partW, config.partH, config.gap, area, config.keepOuts ?? [], others);
+    const spot = snapFreePart(point, freeRotated, config.partW, config.partH, config.gap, area, activeKeepOuts(config.keepOuts, area), others);
     if (!spot) return 'blocked';
     setConfig({ freeParts: [...parts, spot] });
     return 'added';
@@ -157,8 +157,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { config, setConfig } = get();
     const area = effectiveArea(config.panelW, config.panelH, getMargins(config));
     const allowRotate = config.rotateMode === 'auto';
-    let parts = twoBlockFill(area, config.partW, config.partH, config.gap, config.keepOuts ?? [], allowRotate);
-    if (config.rotateMode === '90') parts = twoBlockFill(area, config.partH, config.partW, config.gap, config.keepOuts ?? [], false).map((p) => ({ ...p, rotated: true }));
+    const keepOuts = activeKeepOuts(config.keepOuts, area);
+    let parts = twoBlockFill(area, config.partW, config.partH, config.gap, keepOuts, allowRotate);
+    if (config.rotateMode === '90') parts = twoBlockFill(area, config.partH, config.partW, config.gap, keepOuts, false).map((p) => ({ ...p, rotated: true }));
     setConfig({ freeParts: parts });
   },
   freeClear: () => get().setConfig({ freeParts: [] }),

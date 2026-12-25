@@ -1,4 +1,4 @@
-import { checkFreeParts, effectiveArea, gridPlacements, packMix, type Area } from './layout';
+import { activeKeepOuts, checkFreeParts, effectiveArea, gridPlacements, packMix, type Area } from './layout';
 import type { KeepOut, Margins, OptimizationGuide, PanelConfig, Placement, PlacementMode, RotateMode, YieldResult } from './types';
 
 export const DEFAULT_CONFIG: PanelConfig = {
@@ -79,7 +79,7 @@ export function calculateYield(config: PanelConfig, placementMode: PlacementMode
   const area = effectiveArea(panelW, panelH, margins);
   const effectiveW = area.w;
   const effectiveH = area.h;
-  const keepOuts = config.keepOuts ?? [];
+  const keepOuts = activeKeepOuts(config.keepOuts, area);
   if (placementMode === 'free') return freeResult(config, area, keepOuts);
   if (placementMode === 'mix') return mixResult(config, area, keepOuts);
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { canvasToPanelMm, renderLayout, type ViewSize } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
 import { getMargins } from '../../features/yield-calc/calculate';
-import { effectiveArea, freePartRect, snapFreePart } from '../../features/yield-calc/layout';
+import { activeKeepOuts, effectiveArea, freePartRect, snapFreePart } from '../../features/yield-calc/layout';
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
 
 interface Props {
@@ -65,7 +65,7 @@ export function CanvasView(props: Props) {
     const others = props.result.placements;
     const onPart = others.some((o) => panelPoint.x >= o.x && panelPoint.x <= o.x + o.w && panelPoint.y >= o.y && panelPoint.y <= o.y + o.h);
     if (onPart) return null;
-    const spot = snapFreePart(panelPoint, !!props.freeRotated, props.config.partW, props.config.partH, props.config.gap, area, props.config.keepOuts ?? [], others);
+    const spot = snapFreePart(panelPoint, !!props.freeRotated, props.config.partW, props.config.partH, props.config.gap, area, activeKeepOuts(props.config.keepOuts, area), others);
     const rect = freePartRect(spot ?? { x: Math.floor(panelPoint.x), y: Math.floor(panelPoint.y), rotated: !!props.freeRotated }, props.config.partW, props.config.partH);
     return { ...rect, ok: !!spot };
   })();

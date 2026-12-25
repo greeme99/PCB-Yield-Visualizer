@@ -14,6 +14,7 @@ import type { PlaybookScenario } from './guides/playbooks';
 import { HistoryPresetPanel } from './components/results/HistoryPresetPanel';
 import { ComparePanel } from './components/results/ComparePanel';
 import { ExportSharePanel } from './components/forms/ExportSharePanel';
+import { FreePlacementControls, MixItemsEditor } from './components/forms/LayoutEditors';
 import { fromShareQuery } from './services/export/share';
 import { ResultSummary } from './components/results/ResultSummary';
 import { calculateOptimizationGuide, calculateYield } from './features/yield-calc/calculate';
@@ -38,6 +39,12 @@ export function App() {
     clearCompareA,
     addProduct,
     removeProduct,
+    freeRotated,
+    setFreeRotated,
+    freeClick,
+    freeFromGrid,
+    freeFillMax,
+    freeClear,
     setConfig,
     setTheme,
     setPlacementMode,
@@ -135,6 +142,26 @@ export function App() {
               savePreset(name);
               if (name.trim()) setSideTab('history');
             }}
+            modePanel={
+              placementMode === 'free' ? (
+                <FreePlacementControls
+                  config={config}
+                  result={result}
+                  rotated={freeRotated}
+                  onRotated={setFreeRotated}
+                  onFromGrid={freeFromGrid}
+                  onFillMax={freeFillMax}
+                  onClear={freeClear}
+                  onSaveLayout={() => {
+                    const name = window.prompt('배치안 이름을 입력하세요', `자유 배치 ${config.freeParts.length}장`) ?? '';
+                    savePreset(name);
+                    if (name.trim()) setSideTab('history');
+                  }}
+                />
+              ) : placementMode === 'mix' ? (
+                <MixItemsEditor config={config} products={products} onChange={setConfig} />
+              ) : null
+            }
           />
           <ExportSharePanel
             config={config}
@@ -155,12 +182,16 @@ export function App() {
           onPlacementModeChange={setPlacementMode}
           onMousePointChange={setMousePoint}
           onCanvasReady={(canvas) => { canvasRef.current = canvas; }}
+          freeRotated={freeRotated}
+          onFreeClick={(point) => { freeClick(point); }}
         />
         <aside className="sidebar side-panel" aria-label="판정 패널">
           <ResultSummary config={config} result={result} />
           <SidePanelTabs active={sideTab} onChange={setSideTab}>
             {sideTab === 'guide' && (
-              <OptimizationGuidePanel guide={guide} config={config} blocked={blocked} rotated={result.isRotated} currentCount={result.fit.count} onApply={setConfig} />
+              placementMode === 'free' || placementMode === 'mix'
+                ? <section className="panel"><h2 className="section-title">최적화 사이즈 가이드</h2><div className="placeholder muted">가이드는 자동·수동 격자 배열에서 계산합니다. 자유·혼합 배치는 왼쪽 목록과 캔버스로 조정하세요.</div></section>
+                : <OptimizationGuidePanel guide={guide} config={config} blocked={blocked} rotated={result.isRotated} currentCount={result.fit.count} onApply={setConfig} />
             )}
             {sideTab === 'history' && <HistoryPresetPanel history={history} presets={presets} onApply={applyConfig} />}
             {sideTab === 'compare' && (

@@ -1,6 +1,8 @@
 import { RotateCcw, Save } from 'lucide-react';
 import { CountField, FieldMessages, LengthField, type FieldKey } from './fields';
 import type { PanelConfig, PlacementMode } from '../../features/yield-calc/types';
+import type { ReactNode } from 'react';
+import { KeepOutEditor } from './LayoutEditors';
 import type { ValidationIssue } from '../../features/validation/validate';
 
 interface ConfigPanelProps {
@@ -11,6 +13,8 @@ interface ConfigPanelProps {
   onPlacementModeChange: (mode: PlacementMode) => void;
   onReset: () => void;
   onSavePreset: (name: string) => void;
+  /** 배열 방식별 추가 입력(자유 배치 조작, 혼합 제품 목록) */
+  modePanel?: ReactNode;
 }
 
 export function ConfigPanel({
@@ -20,7 +24,8 @@ export function ConfigPanel({
   onChange,
   onPlacementModeChange,
   onReset,
-  onSavePreset
+  onSavePreset,
+  modePanel
 }: ConfigPanelProps) {
   const unitLabel = config.unit === 'inch' ? 'inch' : 'mm';
   const of = (field: FieldKey) => issues.filter((issue) => issue.field === field);
@@ -86,9 +91,10 @@ export function ConfigPanel({
           <LengthField label={`제품 GAP (${unitLabel})`} unit={config.unit} valueMm={config.gap} issues={of('gap')} onChange={(gap) => onChange({ gap })} />
           <div className="field full">
             <label id="cfg-placement-label">배열 방식</label>
-            <div className="segmented stable-segmented" role="group" aria-labelledby="cfg-placement-label">
-              <button className={`button ${placementMode === 'auto' ? 'active' : ''}`} aria-pressed={placementMode === 'auto'} onClick={() => onPlacementModeChange('auto')}>자동 최적</button>
-              <button className={`button ${placementMode === 'manual' ? 'active' : ''}`} aria-pressed={placementMode === 'manual'} onClick={() => onPlacementModeChange('manual')}>수동 고정</button>
+            <div className="segmented stable-segmented four-modes" role="group" aria-labelledby="cfg-placement-label">
+              {([['auto', '자동 최적'], ['manual', '수동 고정'], ['free', '자유 배치'], ['mix', '혼합 배치']] as const).map(([mode, label]) => (
+                <button key={mode} className={`button ${placementMode === mode ? 'active' : ''}`} aria-pressed={placementMode === mode} onClick={() => onPlacementModeChange(mode)}>{label}</button>
+              ))}
             </div>
           </div>
           {placementMode === 'manual' && (
@@ -98,6 +104,7 @@ export function ConfigPanel({
             </>
           )}
         </div>
+        {modePanel}
         {general.length > 0 && (
           <div className="mt-2 grid gap-2">
             <FieldMessages issues={general} />
@@ -106,7 +113,7 @@ export function ConfigPanel({
       </fieldset>
 
       {/* F-21: 공정 제약 — 변마다 다른 여백(클램프 레일·툴링홀·가이드홀 자리) */}
-      <details className="mt-3 advanced-options" open={config.marginMode === 'custom'}>
+      <details className="mt-3 advanced-options" open={config.marginMode === 'custom' || (config.keepOuts?.length ?? 0) > 0}>
         <summary className="mini-label">고급 공정 옵션</summary>
         <div className="form-grid mt-2">
           <div className="field full check-field">
@@ -130,8 +137,9 @@ export function ConfigPanel({
           )}
         </div>
         <p className="muted mt-2 option-note">
-          툴링홀·가이드홀은 보통 클램프 레일(여백) 안에 둡니다. 구멍 자리만큼 해당 변의 여백을 넓혀 반영하세요. V-cut은 제품 GAP을 0에 가깝게 두면 됩니다.
+          툴링홀·가이드홀이 클램프 레일(여백) 안에 있으면 해당 변의 여백을 넓혀 반영하세요. 원판 안쪽에 있으면 아래 금지구역으로 넣습니다. V-cut은 제품 GAP을 0에 가깝게 두면 됩니다.
         </p>
+        <KeepOutEditor config={config} onChange={onChange} />
       </details>
 
       <div className="toolbar mt-3">
