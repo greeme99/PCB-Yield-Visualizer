@@ -65,7 +65,8 @@ test.describe('기능 보완 (F)', () => {
     await expect(compareRow(page, '총 수량')).toContainText('16 PCS');
     await expect(compareRow(page, '총 수량')).toContainText('20 PCS');
     await expect(compareRow(page, '총 수량').locator('td').nth(2)).toHaveText('+4');
-    await expect(compareRow(page, '단순 수율').locator('td').nth(2)).toHaveText('+0.0%p');
+    // 245×245×16 과 196×245×20 은 면적 합이 같아 수율 차이가 없음
+    await expect(compareRow(page, '단순 수율').locator('td').nth(2)).toHaveText('0.0%p');
     await page.getByRole('button', { name: 'A 조건 적용' }).click();
     await expect(input(page, /^제품 W/)).toHaveValue('245');
     await page.getByRole('button', { name: '비교 해제' }).click();
@@ -120,6 +121,8 @@ test.describe('기능 보완 (F)', () => {
     const path = (await download.path())!;
     await input(page, /^제품 GAP/).fill('2');
     await input(page, /^제품 W/).fill('100');
+    // 제품 W 칸에 포커스가 남은 채로 파일을 열어도 새 값이 보여야 함(X-04)
+    await expect(input(page, /^제품 W/)).toBeFocused();
     await page.getByLabel('설정 파일 선택').setInputFiles(path);
     await expect(input(page, /^제품 GAP/)).toHaveValue('3');
     await expect(input(page, /^제품 W/)).toHaveValue('245');

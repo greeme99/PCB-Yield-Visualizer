@@ -25,7 +25,13 @@ function useDraftNumber(display: string, commit: (value: number) => void) {
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (!focused) setDraft(display);
+    if (!focused) {
+      setDraft(display);
+      return;
+    }
+    // X-04: 입력칸에 포커스가 있는 동안 바깥에서 값이 바뀌면(설정 파일 열기·이력 적용 등) 새 값을 보여 줌.
+    // 내가 입력한 값의 표시 반올림(1.50 → 1.5, inch 셋째 자리)만큼의 차이는 무시해 타이핑을 방해하지 않음
+    setDraft((current) => (Math.abs(Number(current) - Number(display)) > 0.01 ? display : current));
   }, [display, focused]);
 
   return {
