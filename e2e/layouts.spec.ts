@@ -91,15 +91,18 @@ test.describe('자유 배치', () => {
     await expect(badge(page)).toHaveText('정상 계산');
   });
 
-  test('H-05 겹치는 자리는 놓지 않는다', async ({ page }) => {
+  test('H-05 금지구역 위나 겹치는 자리는 놓지 않는다', async ({ page }) => {
+    await page.getByText('고급 공정 옵션').click();
+    await page.getByRole('button', { name: '금지구역 추가' }).click();
     await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
-    // 제품 사이 GAP(2 mm) 위를 누르면 제품 위가 아니고, 놓을 자리도 없음
-    const gap = await panelToScreen(page, 251, 400);
-    await page.mouse.move(gap.x, gap.y);
+    // 금지구역에 걸린 4칸이 빠진 격자 12장. 구역 한가운데는 제품 위가 아니고, 어디에 붙여도 구역과 겹침
+    await expect(result(page, '총 수량')).toHaveText('12 PCS');
+    const zone = await panelToScreen(page, 500, 500);
+    await page.mouse.move(zone.x, zone.y);
     await expect(page.locator('.statusbar')).toContainText('여기에는 놓을 수 없음');
-    await page.mouse.click(gap.x, gap.y);
-    await expect(result(page, '총 수량')).toHaveText('16 PCS');
+    await page.mouse.click(zone.x, zone.y);
+    await expect(result(page, '총 수량')).toHaveText('12 PCS');
   });
 
   test('H-14 마우스를 올려 상태줄 안내가 바뀌어도 캔버스 크기가 그대로다(X-05)', async ({ page }) => {
