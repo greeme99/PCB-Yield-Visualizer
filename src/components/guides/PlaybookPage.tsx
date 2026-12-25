@@ -14,7 +14,7 @@ export function PlaybookPage({ onOpenDemo, onGo }: Props) {
   const book = PLAYBOOKS.find((item) => item.id === bookId) ?? PLAYBOOKS[0];
   return (
     <main className="doc-page" aria-labelledby="playbook-title">
-      <div className="doc-head">
+      <div className="doc-head panel">
         <div className="mini-label">{book.code}</div>
         <h2 id="playbook-title" className="doc-title">{book.title}</h2>
         <p className="muted">{book.summary}</p>
@@ -46,7 +46,7 @@ export function PlaybookPage({ onOpenDemo, onGo }: Props) {
       {book.chapters.map((chapter) => (
         <section key={chapter.id} className="doc-chapter" aria-labelledby={chapter.id}>
           <h3 id={chapter.id} className="section-title">{chapter.title}</h3>
-          <p className="muted">{chapter.intro}</p>
+          <p className="doc-intro">{chapter.intro}</p>
           {chapter.scenarios.map((s) => (
             <article key={s.id} id={s.id} className="panel doc-card" aria-labelledby={`${s.id}-q`}>
               <div className="doc-card-head">
@@ -70,7 +70,7 @@ export function PlaybookPage({ onOpenDemo, onGo }: Props) {
           ))}
         </section>
       ))}
-      <p className="muted doc-note">결과 수치는 데모 설정을 이 앱의 계산 엔진으로 계산한 값이며, 자동 테스트가 매번 다시 계산해 본문과 같은지 확인합니다.</p>
+      <p className="doc-note">결과 수치는 데모 설정을 이 앱의 계산 엔진으로 계산한 값이며, 자동 테스트가 매번 다시 계산해 본문과 같은지 확인합니다.</p>
     </main>
   );
 }

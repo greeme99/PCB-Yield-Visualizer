@@ -78,7 +78,7 @@ export function Header({ config, isRotated, theme, view, onViewChange, onThemeCh
               title={`${themeLabels[item]} theme`}
             >
               {themeIcons[item]}
-              {themeLabels[item]}
+              <span className="btn-label">{themeLabels[item]}</span>
             </button>
           ))}
         </div>

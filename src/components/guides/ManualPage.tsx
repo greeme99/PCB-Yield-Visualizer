@@ -5,7 +5,7 @@ import { GuidePath } from './GuidePath';
 export function ManualPage({ onGo }: { onGo: (focus?: string) => void }) {
   return (
     <main className="doc-page" aria-labelledby="manual-title">
-      <div className="doc-head">
+      <div className="doc-head panel">
         <h2 id="manual-title" className="doc-title">사용설명서</h2>
         <p className="muted">화면별 사용법과 용어입니다. 업무 상황별 사례는 플레이북에 있습니다.</p>
       </div>
