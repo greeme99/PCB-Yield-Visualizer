@@ -599,7 +599,7 @@ button, input, select {
 
 .tab-list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.25fr 1.1fr 0.75fr 1.1fr;
   gap: 4px;
   padding: 3px;
   border: 1px solid var(--border);
@@ -700,6 +700,13 @@ button, input, select {
 
 .guide-action {
   font-size: 12px;
+}
+
+/* 가이드 제안 값이 좁은 카드에서 두 줄로 갈라지지 않게 */
+.guide-action span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 플레이북·사용설명서 문서 화면 */
@@ -849,5 +856,209 @@ button, input, select {
 @media (max-width: 540px) {
   .doc-fields {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 기능 보완: 고급 공정 옵션 · 비교 · 내보내기 ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.check-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-field input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.check-field label {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.option-note,
+.compare-help {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.compare-help {
+  margin-bottom: 10px;
+}
+
+.preview-ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.preview-ng {
+  color: var(--danger, #b91c1c);
+  font-weight: 700;
+}
+
+.toolbar.wrap {
+  flex-wrap: wrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table thead th {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.compare-table tbody th {
+  font-weight: 700;
+}
+
+.compare-table tr.changed td {
+  font-weight: 700;
+}
+
+.compare-table td.diff-up {
+  color: var(--success);
+  font-weight: 800;
+}
+
+.compare-table td.diff-down {
+  color: var(--danger, #b91c1c);
+  font-weight: 800;
+}
+
+.product-table tr.best th::after {
+  content: " 최대";
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10px;
+}
+
+.product-size {
+  display: block;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.icon-button.small {
+  width: 28px;
+  height: 28px;
+}
+
+.product-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+}
+
+.product-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.product-field label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.product-field .input {
+  min-width: 0;
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.export-grid .button {
+  justify-content: center;
+}
+
+.export-grid .full {
+  grid-column: 1 / -1;
+}
+
+.message-ok {
+  color: var(--success);
+}
+
+/* F-30: 리포트 인쇄 — 조작 버튼을 빼고 조건·결과·배치도만 남김 */
+@media print {
+  .main-nav,
+  .header-actions,
+  .canvas-toolbar,
+  .side-tabs,
+  .export-panel,
+  .advanced-options,
+  .toolbar {
+    display: none !important;
+  }
+
+  .app-header,
+  .status-strip {
+    position: static;
+  }
+
+  .layout-grid {
+    display: block;
+  }
+
+  .sidebar,
+  .canvas-shell {
+    max-height: none;
+    overflow: visible;
+    break-inside: avoid;
+    margin-bottom: 12px;
+  }
+
+  .canvas-viewport {
+    overflow: visible;
+    height: auto;
   }
 }

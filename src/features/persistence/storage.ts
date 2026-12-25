@@ -5,6 +5,15 @@ const CONFIG_KEY = 'pcb-yield:last-config';
 const THEME_KEY = 'pcb-yield:theme';
 const HISTORY_KEY = 'pcb-yield:history';
 const PRESET_KEY = 'pcb-yield:presets';
+const PRODUCTS_KEY = 'pcb-yield:products';
+
+/** F-19: 비교용으로 등록한 제품 */
+export interface SavedProduct {
+  id: string;
+  name: string;
+  partW: number;
+  partH: number;
+}
 
 export interface SavedRun {
   id: string;
@@ -70,4 +79,12 @@ export function loadPresets(): SavedPreset[] {
 
 export function savePresets(presets: SavedPreset[]) {
   localStorage.setItem(PRESET_KEY, JSON.stringify(presets.slice(0, 10)));
+}
+
+export function loadProducts(): SavedProduct[] {
+  return safeParse<SavedProduct[]>(localStorage.getItem(PRODUCTS_KEY), []);
+}
+
+export function saveProducts(products: SavedProduct[]) {
+  localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products.slice(0, 8)));
 }

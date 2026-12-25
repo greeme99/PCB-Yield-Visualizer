@@ -3,6 +3,7 @@ import { Legend } from '../common/Legend';
 import { useEffect, useRef, useState } from 'react';
 import { canvasToPanelMm, renderLayout, type ViewSize } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
+import { getMargins } from '../../features/yield-calc/calculate';
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
 
 interface Props {
@@ -41,6 +42,16 @@ export function CanvasView(props: Props) {
   }, []);
   const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint, view);
   const panStart = useRef({ x: 0, y: 0, left: 0, top: 0 });
+  // F-26: 수동 모드 미리보기 — 마우스 위치에 제품 한 장을 놓을 수 있는지와 경계까지 남는 여유
+  const margins = getMargins(props.config);
+  const preview = (() => {
+    if (props.placementMode !== 'manual' || !hovering) return null;
+    const x = panelPoint.x - margins.left;
+    const y = panelPoint.y - margins.top;
+    const right = props.result.effectiveW - (x + props.result.fit.partW);
+    const bottom = props.result.effectiveH - (y + props.result.fit.partH);
+    return { ok: x >= 0 && y >= 0 && right >= 0 && bottom >= 0, right, bottom };
+  })();
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -145,6 +156,13 @@ export function CanvasView(props: Props) {
         <span>Zoom {Math.round(props.zoom * 100)}%</span>
         <span>좌표 {hovering ? `${formatLength(panelPoint.x, props.config.unit, { compact: true })}, ${formatLength(panelPoint.y, props.config.unit, { compact: true })}` : '—'}</span>
         <span>{props.result.status === 'impossible' && props.result.fit.count === 0 ? '배치 불가' : `${props.result.fit.cols} x ${props.result.fit.rows}`} · {formatLength(props.result.usedW, props.config.unit)} x {formatLength(props.result.usedH, props.config.unit)}</span>
+        {preview && (
+          <span className={preview.ok ? 'preview-ok' : 'preview-ng'}>
+            {preview.ok
+              ? `배치 가능 · 여유 오른쪽 ${formatLength(preview.right, props.config.unit, { compact: true })}, 아래 ${formatLength(preview.bottom, props.config.unit, { compact: true })}`
+              : '배치 불가 · 유효영역 밖'}
+          </span>
+        )}
         <span>{props.result.isRotated ? '90도 적용' : '정방향 적용'}</span>
       </div>
     </section>

@@ -3,6 +3,8 @@ export type RotateMode = 'auto' | '0' | '90';
 export type ThemeMode = 'light' | 'dark' | 'blueGray';
 export type PlacementMode = 'auto' | 'manual';
 export type UnitMode = 'mm' | 'inch';
+/** F-21: 외곽 여백을 네 변 같게(uniform) 또는 변마다 따로(custom) */
+export type MarginMode = 'uniform' | 'custom';
 
 export interface PanelConfig {
   panelPreset: PanelPreset;
@@ -16,6 +18,19 @@ export interface PanelConfig {
   manualRows: number;
   rotateMode: RotateMode;
   unit: UnitMode;
+  marginMode: MarginMode;
+  /** marginMode가 custom일 때 쓰는 변별 여백(mm) */
+  marginTop: number;
+  marginBottom: number;
+  marginLeft: number;
+  marginRight: number;
+}
+
+export interface Margins {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
 }
 
 export interface FitResult {

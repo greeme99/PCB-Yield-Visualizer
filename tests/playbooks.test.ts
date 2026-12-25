@@ -153,7 +153,7 @@ describe('가이드 레지스트리 구조', () => {
   });
 
   it('경로 링크의 focus 대상은 화면에 있는 id만 쓴다', () => {
-    const known = new Set(['cfg-panel-preset', 'cfg-unit', 'cfg-rotate', 'tab-guide', 'tab-history', 'tab-glossary']);
+    const known = new Set(['cfg-panel-preset', 'cfg-unit', 'cfg-rotate', 'tab-guide', 'tab-history', 'tab-compare', 'tab-glossary']);
     const focuses = [...allScenarios().flatMap((s) => s.path), ...MANUAL_TOPICS.flatMap((t) => t.path)]
       .map((p) => p.focus)
       .filter(Boolean) as string[];

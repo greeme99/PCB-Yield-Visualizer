@@ -1,4 +1,4 @@
-import type { OptimizationGuide, PanelConfig, PlacementMode, RotateMode, YieldResult } from './types';
+import type { Margins, OptimizationGuide, PanelConfig, PlacementMode, RotateMode, YieldResult } from './types';
 
 export const DEFAULT_CONFIG: PanelConfig = {
   panelPreset: '1000x1000',
@@ -11,8 +11,21 @@ export const DEFAULT_CONFIG: PanelConfig = {
   manualCols: 4,
   manualRows: 4,
   rotateMode: 'auto',
-  unit: 'mm'
+  unit: 'mm',
+  marginMode: 'uniform',
+  marginTop: 5,
+  marginBottom: 5,
+  marginLeft: 5,
+  marginRight: 5
 };
+
+/** F-21: 네 변의 여백(mm). 같게(uniform)면 외곽 로스를 네 변에 똑같이 쓴다 */
+export function getMargins(config: PanelConfig): Margins {
+  if (config.marginMode === 'custom') {
+    return { top: config.marginTop, bottom: config.marginBottom, left: config.marginLeft, right: config.marginRight };
+  }
+  return { top: config.borderLoss, bottom: config.borderLoss, left: config.borderLoss, right: config.borderLoss };
+}
 
 function fitOne(effectiveW: number, effectiveH: number, partW: number, partH: number, gap: number) {
   const cols = Math.max(0, Math.floor((effectiveW + gap) / (partW + gap)));
@@ -55,9 +68,10 @@ function usedLength(count: number, partLength: number, gap: number) {
 }
 
 export function calculateYield(config: PanelConfig, placementMode: PlacementMode = 'auto'): YieldResult {
-  const { panelW, panelH, partW, partH, borderLoss, gap } = config;
-  const effectiveW = Math.max(0, panelW - 2 * borderLoss);
-  const effectiveH = Math.max(0, panelH - 2 * borderLoss);
+  const { panelW, panelH, partW, partH, gap } = config;
+  const margins = getMargins(config);
+  const effectiveW = Math.max(0, panelW - margins.left - margins.right);
+  const effectiveH = Math.max(0, panelH - margins.top - margins.bottom);
   const { fit, isRotated } = placementMode === 'manual'
     ? chooseManualFit(config, effectiveW, effectiveH)
     : chooseAutoFit(config, effectiveW, effectiveH);

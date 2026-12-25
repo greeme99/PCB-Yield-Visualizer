@@ -1,4 +1,5 @@
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
+import { getMargins } from '../../features/yield-calc/calculate';
 import { formatLength } from '../../features/yield-calc/units';
 
 export interface RenderOptions {
@@ -119,7 +120,8 @@ function drawArrowDimension(
   ctx.restore();
 }
 
-const PADDING = 240;
+// 원판 둘레 여유(치수선·라벨 자리). 한쪽 100px면 가장 바깥 치수 라벨(84 + 11px)까지 들어감
+const PADDING = 200;
 
 /** 캔버스를 그릴 화면 영역 크기. 없으면 예전 기준(880 x 760)을 씀 */
 export interface ViewSize {
@@ -179,17 +181,21 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   ctx.strokeRect(px, py, panelW, panelH);
   ctx.setLineDash([]);
 
-  const loss = config.borderLoss * scale;
-  if (config.borderLoss > 0) {
-    ctx.fillStyle = isDark ? 'rgba(248, 113, 113, 0.45)' : 'rgba(239, 68, 68, 0.32)';
-    ctx.fillRect(px, py, panelW, loss);
-    ctx.fillRect(px, py + panelH - loss, panelW, loss);
-    ctx.fillRect(px, py + loss, loss, Math.max(0, panelH - 2 * loss));
-    ctx.fillRect(px + panelW - loss, py + loss, loss, Math.max(0, panelH - 2 * loss));
-  }
+  // F-21: 변마다 다른 여백도 그대로 그림
+  const margins = getMargins(config);
+  const mTop = margins.top * scale;
+  const mBottom = margins.bottom * scale;
+  const mLeft = margins.left * scale;
+  const mRight = margins.right * scale;
+  ctx.fillStyle = isDark ? 'rgba(248, 113, 113, 0.45)' : 'rgba(239, 68, 68, 0.32)';
+  const innerH = Math.max(0, panelH - mTop - mBottom);
+  if (mTop > 0) ctx.fillRect(px, py, panelW, mTop);
+  if (mBottom > 0) ctx.fillRect(px, py + panelH - mBottom, panelW, mBottom);
+  if (mLeft > 0) ctx.fillRect(px, py + mTop, mLeft, innerH);
+  if (mRight > 0) ctx.fillRect(px + panelW - mRight, py + mTop, mRight, innerH);
 
-  const ux = px + loss;
-  const uy = py + loss;
+  const ux = px + mLeft;
+  const uy = py + mTop;
   if (isDark) {
     drawArrowDimension(ctx, px, py - 48, px + panelW, py - 48, formatLength(config.panelW, config.unit, { compact: true }), '#e5e7eb');
     drawArrowDimension(ctx, px - 78, py, px - 78, py + panelH, formatLength(config.panelH, config.unit, { compact: true }), '#e5e7eb', true);
@@ -218,7 +224,11 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
     ctx.save();
     ctx.font = '800 13px Inter, system-ui, sans-serif';
     const callouts: [string, number, number][] = [];
-    if (result.overflowW > 0) callouts.push([`가로 초과 ${formatLength(result.overflowW, config.unit, { compact: true })}`, px + panelW + 8, py + 18]);
+    // 오른쪽 여유(100px)보다 길 수 있어 원판 안쪽 오른쪽 위에 표시
+    if (result.overflowW > 0) {
+      const text = `가로 초과 ${formatLength(result.overflowW, config.unit, { compact: true })}`;
+      callouts.push([text, px + panelW - ctx.measureText(text).width - 22, py + 22]);
+    }
     if (result.overflowH > 0) callouts.push([`세로 초과 ${formatLength(result.overflowH, config.unit, { compact: true })}`, px + 8, py + panelH + 22]);
     callouts.forEach(([text, x, y]) => {
       const w = ctx.measureText(text).width + 14;
@@ -254,10 +264,10 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
       drawDimension(ctx, ux + result.fit.partW * scale, py, ux + (result.fit.partW + config.gap) * scale, py, 44, gapLabel, gapColor, false, labelBackground);
     }
     if (result.remainingW > 0.1) {
-      drawDimension(ctx, ux + result.usedW * scale, py + panelH, px + panelW - loss, py + panelH, -48, formatLength(result.remainingW, config.unit), remainColor, false, labelBackground);
+      drawDimension(ctx, ux + result.usedW * scale, py + panelH, px + panelW - mRight, py + panelH, -48, formatLength(result.remainingW, config.unit), remainColor, false, labelBackground);
     }
     if (result.remainingH > 0.1) {
-      drawDimension(ctx, px + panelW, uy + result.usedH * scale, px + panelW, py + panelH - loss, 48, formatLength(result.remainingH, config.unit), remainColor, true, labelBackground);
+      drawDimension(ctx, px + panelW, uy + result.usedH * scale, px + panelW, py + panelH - mBottom, 48, formatLength(result.remainingH, config.unit), remainColor, true, labelBackground);
     }
   }
 }
