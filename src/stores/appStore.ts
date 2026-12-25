@@ -59,7 +59,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   resetConfig: () => {
     clearConfig();
     saveConfig(DEFAULT_CONFIG);
-    set({ config: DEFAULT_CONFIG, zoom: 1 });
+    // X-02: 초기화는 배열 방식도 기본(자동)으로 되돌림
+    set({ config: DEFAULT_CONFIG, zoom: 1, placementMode: 'auto' });
   },
   addHistory: () => {
     const { config, history, placementMode } = get();
@@ -72,7 +73,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       createdAt: new Date().toISOString(),
       config,
       count: result.fit.count,
-      efficiency: result.efficiency,
+      // X-01: 배치 불가(수동 배열 초과 등)는 수율을 남기지 않음
+      efficiency: result.status === 'impossible' ? 0 : result.efficiency,
+      impossible: result.status === 'impossible',
       placementMode
     }, ...history].slice(0, 8);
     saveHistory(next);
@@ -81,7 +84,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   savePreset: (name) => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    const next = [{ id: crypto.randomUUID(), name: trimmed, config: get().config }, ...get().presets].slice(0, 10);
+    // X-03: 배열 방식도 함께 저장
+    const next = [{ id: crypto.randomUUID(), name: trimmed, config: get().config, placementMode: get().placementMode }, ...get().presets].slice(0, 10);
     savePresets(next);
     set({ presets: next });
   },
