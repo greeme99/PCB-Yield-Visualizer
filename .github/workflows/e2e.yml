@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # 임시: PC 기준 이미지도 새 헤더로 다시 만들어 커밋(다음 커밋에서 read로 되돌림)
 
 jobs:
   e2e:
@@ -31,6 +31,18 @@ jobs:
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+
+      - name: Refresh all visual baselines (one-time)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          npx playwright test e2e/visual.spec.ts --grep "V-01" --update-snapshots=all
+          git fetch origin "${{ github.head_ref }}"
+          git checkout -B baseline-refresh "origin/${{ github.head_ref }}"
+          git add e2e/*-snapshots
+          if git diff --cached --quiet; then echo "no baseline changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh desktop visual baselines for the header menu (ubuntu-24.04 Chromium)"
+          git push origin "HEAD:${{ github.head_ref }}"
 
       - name: Run E2E scenarios
         run: npm run test:e2e -- --update-snapshots=none
