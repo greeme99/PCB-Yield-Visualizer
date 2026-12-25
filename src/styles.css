@@ -1159,3 +1159,18 @@ button, input, select {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* X-05: 마우스를 올려 상태줄 글자가 늘어도 한 줄을 지켜, 캔버스 칸 높이(=100% 배율)가 흔들리지 않게 */
+@media (min-width: 1280px) {
+  .canvas-shell > .statusbar {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .canvas-shell > .statusbar > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

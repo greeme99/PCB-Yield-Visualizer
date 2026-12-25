@@ -65,7 +65,7 @@ test.describe('자유 배치', () => {
     await input(page, /^제품 W/).fill('200');
     await input(page, /^제품 H/).fill('250');
     await expect(result(page, '총 수량')).toHaveText('12 PCS');
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await expect(badge(page)).toHaveText('배치 불가');
     await page.getByRole('button', { name: '최대 채우기' }).click();
     await expect(result(page, '총 수량')).toHaveText('15 PCS');
@@ -75,7 +75,7 @@ test.describe('자유 배치', () => {
   });
 
   test('H-04 캔버스를 누르면 지우고, 빈 곳을 누르면 다시 놓는다', async ({ page }) => {
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
     await expect(result(page, '총 수량')).toHaveText('16 PCS');
     // 첫 번째 제품(왼쪽 위, 5~250 mm) 한가운데를 누르면 지워짐
@@ -92,7 +92,7 @@ test.describe('자유 배치', () => {
   });
 
   test('H-05 겹치는 자리는 놓지 않는다', async ({ page }) => {
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
     // 제품 사이 GAP(2 mm) 위를 누르면 제품 위가 아니고, 놓을 자리도 없음
     const gap = await panelToScreen(page, 251, 400);
@@ -102,10 +102,22 @@ test.describe('자유 배치', () => {
     await expect(result(page, '총 수량')).toHaveText('16 PCS');
   });
 
+  test('H-14 마우스를 올려 상태줄 안내가 바뀌어도 캔버스 크기가 그대로다(X-05)', async ({ page }) => {
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
+    await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
+    const before = (await page.locator('canvas').boundingBox())!;
+    const point = await panelToScreen(page, 127, 127);
+    await page.mouse.move(point.x, point.y);
+    await expect(page.locator('.statusbar')).toContainText('누르면 이 제품 지우기');
+    const after = (await page.locator('canvas').boundingBox())!;
+    expect(Math.round(after.width)).toBe(Math.round(before.width));
+    expect(Math.round(after.height)).toBe(Math.round(before.height));
+  });
+
   test('H-06 배치안 저장 → 초기화 → 이력·프리셋에서 다시 열기', async ({ page }) => {
     await input(page, /^제품 W/).fill('200');
     await input(page, /^제품 H/).fill('250');
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '최대 채우기' }).click();
     page.once('dialog', (dialog) => dialog.accept('A사 15장안'));
     await page.getByRole('button', { name: '배치안 저장' }).click();
@@ -114,11 +126,11 @@ test.describe('자유 배치', () => {
     await expect(result(page, '총 수량')).toHaveText('16 PCS');
     await page.getByRole('button', { name: /A사 15장안/ }).click();
     await expect(result(page, '배열')).toHaveText('자유 15장');
-    await expect(page.getByRole('button', { name: '자유 배치' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '자유 배치', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('H-07 제품을 키워 겹치게 되면 빨간 표시와 배치 불가', async ({ page }) => {
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
     await input(page, /^제품 W/).fill('300');
     await expect(badge(page)).toHaveText('배치 불가');
@@ -128,7 +140,7 @@ test.describe('자유 배치', () => {
 
 test.describe('혼합 배치', () => {
   test('H-08 메인 12장 + 서브 최대 → 12 / 22, 모두 34 PCS @smoke', async ({ page }) => {
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '메인', '245', '245', '12');
     await addMix(page, '서브', '120', '80', '0');
     await expect(mixRow(page, '메인')).toContainText('12 PCS');
@@ -140,7 +152,7 @@ test.describe('혼합 배치', () => {
   });
 
   test('H-09 목표를 못 채우면 주의 필요와 부족 수량, 순서를 바꾸면 다시 계산', async ({ page }) => {
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '메인', '245', '245', '12');
     await addMix(page, '서브', '120', '80', '30');
     await expect(badge(page)).toHaveText('주의 필요');
@@ -151,7 +163,7 @@ test.describe('혼합 배치', () => {
   });
 
   test('H-10 잘못된 혼합 제품은 등록하지 않는다', async ({ page }) => {
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '작은판', '5', '80', '0');
     await expect(page.getByRole('alert')).toContainText('10mm 이상');
     await expect(page.locator('.mix-row')).toHaveCount(0);
@@ -160,7 +172,7 @@ test.describe('혼합 배치', () => {
 
 test.describe('엑셀 저장 · 공유', () => {
   test('H-11 엑셀 저장 파일은 xlsx(ZIP)이고 결과·배치 시트가 있다', async ({ page }) => {
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '메인', '245', '245', '12');
     await addMix(page, '서브', '120', '80', '0');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '엑셀 저장' }).click()]);
@@ -175,7 +187,7 @@ test.describe('엑셀 저장 · 공유', () => {
   });
 
   test('H-12 금지구역·혼합 제품이 링크로 전달된다', async ({ page }) => {
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '메인', '245', '245', '12');
     await addMix(page, '서브', '120', '80', '0');
     await page.getByText('고급 공정 옵션').click();
@@ -186,7 +198,7 @@ test.describe('엑셀 저장 · 공유', () => {
     expect(link).toContain('ko=485');
     await page.evaluate(() => localStorage.clear());
     await page.goto(link);
-    await expect(page.getByRole('button', { name: '혼합 배치' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '혼합 배치', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.mix-row')).toHaveCount(2);
     await expect(input(page, /^구역1 X/)).toHaveValue('485');
   });
@@ -197,12 +209,12 @@ for (const [theme, label] of [['light', 'Light'], ['dark', 'Dark'], ['blueGray',
     if (theme !== 'light') await page.getByRole('button', { name: label, exact: true }).click();
     await page.getByText('고급 공정 옵션').click();
     await page.getByRole('button', { name: '금지구역 추가' }).click();
-    await page.getByRole('button', { name: '자유 배치' }).click();
+    await page.getByRole('button', { name: '자유 배치', exact: true }).click();
     await page.getByRole('button', { name: '격자 배치 가져오기' }).click();
     let results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     let summary = results.violations.map((v) => `${v.id}: ${v.nodes.length}곳 (${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')})`);
     expect(summary, summary.join('\n')).toEqual([]);
-    await page.getByRole('button', { name: '혼합 배치' }).click();
+    await page.getByRole('button', { name: '혼합 배치', exact: true }).click();
     await addMix(page, '메인', '245', '245', '12');
     await addMix(page, '서브', '120', '80', '30');
     results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
