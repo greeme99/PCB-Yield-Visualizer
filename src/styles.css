@@ -701,3 +701,135 @@ button, input, select {
 .guide-action {
   font-size: 12px;
 }
+
+/* 플레이북·사용설명서 문서 화면 */
+.main-nav {
+  flex-wrap: wrap;
+}
+
+.doc-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px 12px 40px;
+  display: grid;
+  gap: 12px;
+}
+
+.doc-title {
+  margin: 4px 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.doc-head p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.doc-toc ul {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.doc-toc a {
+  color: var(--accent);
+}
+
+.doc-chapter {
+  display: grid;
+  gap: 10px;
+}
+
+.doc-chapter > p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.doc-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.doc-question {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.doc-id {
+  color: var(--accent);
+  margin-right: 4px;
+}
+
+.doc-fields {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.doc-fields dt {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.doc-fields dd {
+  margin: 0;
+}
+
+.doc-fields ol,
+.doc-fields ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.doc-fields ol { list-style: decimal; }
+.doc-fields ul { list-style: disc; }
+
+.guide-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.guide-path-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.link-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  padding: 2px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doc-note {
+  font-size: 12px;
+}
+
+@media (max-width: 540px) {
+  .doc-fields {
+    grid-template-columns: 1fr;
+  }
+}

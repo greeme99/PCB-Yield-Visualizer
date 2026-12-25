@@ -1,4 +1,5 @@
-import { Download, HelpCircle, Moon, Palette, Sun } from 'lucide-react';
+import { BookOpen, Download, HelpCircle, LayoutGrid, Moon, Palette, Sun, Workflow } from 'lucide-react';
+import type { AppView } from '../../App';
 import type { PanelConfig, ThemeMode } from '../../features/yield-calc/types';
 import { formatLength } from '../../features/yield-calc/units';
 import { themeLabels } from '../../features/theme/themes';
@@ -7,6 +8,8 @@ interface HeaderProps {
   config: PanelConfig;
   isRotated: boolean;
   theme: ThemeMode;
+  view: AppView;
+  onViewChange: (view: AppView) => void;
   onThemeChange: (theme: ThemeMode) => void;
   onExport: () => void;
   onHelp: () => void;
@@ -27,7 +30,13 @@ const focusField = (id: string) => {
   el?.focus();
 };
 
-export function Header({ config, isRotated, theme, onThemeChange, onExport, onHelp }: HeaderProps) {
+const views: { id: AppView; label: string; icon: JSX.Element }[] = [
+  { id: 'analysis', label: '분석', icon: <LayoutGrid size={15} /> },
+  { id: 'playbook', label: '플레이북', icon: <Workflow size={15} /> },
+  { id: 'manual', label: '사용설명서', icon: <BookOpen size={15} /> }
+];
+
+export function Header({ config, isRotated, theme, view, onViewChange, onThemeChange, onExport, onHelp }: HeaderProps) {
   const panelText = config.panelPreset === 'custom'
     ? `원판 ${formatLength(config.panelW, config.unit)} x ${formatLength(config.panelH, config.unit)}`
     : `원판 ${config.panelPreset.replace('x', ' x ')}`;
@@ -46,6 +55,19 @@ export function Header({ config, isRotated, theme, onThemeChange, onExport, onHe
           </button>
         </div>
       </div>
+      <nav className="segmented main-nav" aria-label="주 메뉴">
+        {views.map((item) => (
+          <button
+            key={item.id}
+            className={`button ${view === item.id ? 'active' : ''}`}
+            aria-current={view === item.id ? 'page' : undefined}
+            onClick={() => onViewChange(item.id)}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+      </nav>
       <div className="header-actions">
         <div className="segmented" role="group" aria-label="화면모드">
           {(['light', 'dark', 'blueGray'] as ThemeMode[]).map((item) => (
