@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # 임시: 헤더 변경으로 바뀐 기준 이미지를 PR 브랜치에 커밋(다음 커밋에서 read로 되돌림)
 
 jobs:
   e2e:
@@ -33,7 +33,18 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E scenarios
-        run: npm run test:e2e -- --update-snapshots=none
+        run: npm run test:e2e -- --update-snapshots=changed
+
+      - name: Commit updated visual baselines to the PR branch (one-time)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          git fetch origin "${{ github.head_ref }}"
+          git checkout -B baseline-refresh "origin/${{ github.head_ref }}"
+          git add e2e/*-snapshots
+          if git diff --cached --quiet; then echo "no baseline changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update visual regression baselines for the header menu (ubuntu-24.04 Chromium)"
+          git push origin "HEAD:${{ github.head_ref }}"
 
       - name: Upload screenshot diffs
         if: ${{ failure() }}
