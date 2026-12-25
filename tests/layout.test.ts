@@ -2,7 +2,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { calculateOptimizationGuide, calculateYield, DEFAULT_CONFIG, getMargins } from '../src/features/yield-calc/calculate';
-import { effectiveArea, insideArea, packMix, snapFreePart, tooClose, twoBlockFill } from '../src/features/yield-calc/layout';
+import { activeKeepOuts, effectiveArea, insideArea, packMix, snapFreePart, tooClose, twoBlockFill } from '../src/features/yield-calc/layout';
 import type { PanelConfig } from '../src/features/yield-calc/types';
 import { validateConfig } from '../src/features/validation/validate';
 import { fromSetupJson, fromShareQuery, toSetupJson, toShareQuery } from '../src/services/export/share';
@@ -14,13 +14,13 @@ const MIX: PanelConfig['mixItems'] = [
   { name: '서브', partW: 120, partH: 80, qty: 0 }
 ];
 
-/** 놓인 제품끼리, 금지구역과 GAP 이상 떨어지고 유효영역 안인지 */
+/** 놓인 제품끼리, 금지구역과 GAP 이상 떨어지고 유효영역 안인지(여백 안에만 있는 금지구역은 여백이 간격 역할을 하므로 제외) */
 function expectSound(c: PanelConfig, mode: 'auto' | 'free' | 'mix') {
   const r = calculateYield(c, mode);
   const a = effectiveArea(c.panelW, c.panelH, getMargins(c));
   r.placements.forEach((p, i) => {
     expect(insideArea(p, a)).toBe(true);
-    for (const k of c.keepOuts) expect(tooClose(p, k, c.gap)).toBe(false);
+    for (const k of activeKeepOuts(c.keepOuts, a)) expect(tooClose(p, k, c.gap)).toBe(false);
     r.placements.forEach((q, j) => { if (j > i) expect(tooClose(p, q, c.gap)).toBe(false); });
   });
   return r;
@@ -39,8 +39,11 @@ describe('원판 안쪽 금지구역', () => {
     expect(calculateYield({ ...DEFAULT_CONFIG, keepOuts: [{ x: 40, y: 480, w: 40, h: 40 }] }).fit.count).toBe(14);
   });
 
-  it('여백(레일) 안에만 있는 구역은 무시한다', () => {
+  it('여백(레일) 안에만 있는 구역은 무시한다(속성 테스트가 찾은 모서리 사례 포함)', () => {
     expect(calculateYield({ ...DEFAULT_CONFIG, keepOuts: [{ x: 0, y: 400, w: 5, h: 30 }] }).fit.count).toBe(16);
+    const c: PanelConfig = { ...DEFAULT_CONFIG, gap: 1, keepOuts: [{ x: 0, y: 0, w: 5, h: 5 }], mixItems: [{ name: 'P0', partW: 40, partH: 40, qty: 0 }] };
+    const r = calculateYield(c, 'mix');
+    expect(r.placements[0]).toMatchObject({ x: 5, y: 5 });
   });
 
   it('자동 회전은 금지구역을 뺀 수량으로 방향을 고른다', () => {
