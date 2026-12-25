@@ -33,7 +33,7 @@ export function ResultSummary({ config, result }: ResultSummaryProps) {
         </div>
         <div className="result-card">
           <div className="result-label">배열</div>
-          <div className="result-value">{impossible && !hasOverflow ? dash : `${result.fit.cols} x ${result.fit.rows}`}</div>
+          <div className="result-value">{impossible && !hasOverflow ? dash : result.layoutLabel}</div>
         </div>
         <div className="result-card full">
           <div className="result-label">{hasOverflow ? '초과 가로/세로' : '남은 가로/세로'}</div>
@@ -49,7 +49,32 @@ export function ResultSummary({ config, result }: ResultSummaryProps) {
       <div className="placeholder mt-3 muted">
         {rotateLabel(config.rotateMode, result.isRotated)} · 유효영역 {formatLength(result.effectiveW, config.unit)} x {formatLength(result.effectiveH, config.unit)}
         {hasOverflow ? ' · 수동 배열이 유효영역을 초과합니다' : ''}
+        {result.excludedCount > 0 ? ` · 금지구역 때문에 ${result.excludedCount}칸 제외` : ''}
+        {result.invalidCount ? ` · 자유 배치 ${result.invalidCount}장이 겹치거나 영역·금지구역에 걸림` : ''}
       </div>
+      {result.mix && result.mix.length > 0 && (
+        <div className="table-wrap mt-2">
+          <table className="compare-table mix-result">
+            <caption className="sr-only">혼합 배치 제품별 수량</caption>
+            <thead>
+              <tr>
+                <th scope="col">제품</th>
+                <th scope="col">목표</th>
+                <th scope="col">배치</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.mix.map((line, i) => (
+                <tr key={`${line.name}-${i}`} className={line.target > 0 && line.count < line.target ? 'short' : undefined}>
+                  <th scope="row"><span className={`mix-swatch mix-${i % 6}`} aria-hidden="true" />{line.name}</th>
+                  <td>{line.target > 0 ? `${line.target} PCS` : '최대'}</td>
+                  <td>{line.count} PCS{line.target > 0 && line.count < line.target ? ` (${line.target - line.count} 부족)` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

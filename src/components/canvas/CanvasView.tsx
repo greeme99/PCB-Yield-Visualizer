@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { canvasToPanelMm, renderLayout, type ViewSize } from './canvasRenderer';
 import { formatLength } from '../../features/yield-calc/units';
 import { getMargins } from '../../features/yield-calc/calculate';
+import { effectiveArea, freePartRect, snapFreePart } from '../../features/yield-calc/layout';
 import type { PanelConfig, PlacementMode, ThemeMode, YieldResult } from '../../features/yield-calc/types';
 
 interface Props {
@@ -17,6 +18,10 @@ interface Props {
   onPlacementModeChange: (mode: PlacementMode) => void;
   onMousePointChange: (point: { x: number; y: number }) => void;
   onCanvasReady: (canvas: HTMLCanvasElement | null) => void;
+  /** 자유 배치: 놓을 방향(90도면 true) */
+  freeRotated?: boolean;
+  /** 자유 배치: 캔버스를 누른 위치(원판 mm) */
+  onFreeClick?: (point: { x: number; y: number }) => void;
 }
 
 export function CanvasView(props: Props) {
@@ -42,6 +47,7 @@ export function CanvasView(props: Props) {
   }, []);
   const panelPoint = canvasToPanelMm(props.config, props.zoom, props.mousePoint, view);
   const panStart = useRef({ x: 0, y: 0, left: 0, top: 0 });
+  const downAt = useRef({ x: 0, y: 0 });
   // F-26: 수동 모드 미리보기 — 마우스 위치에 제품 한 장을 놓을 수 있는지와 경계까지 남는 여유
   const margins = getMargins(props.config);
   const preview = (() => {
@@ -52,12 +58,23 @@ export function CanvasView(props: Props) {
     const bottom = props.result.effectiveH - (y + props.result.fit.partH);
     return { ok: x >= 0 && y >= 0 && right >= 0 && bottom >= 0, right, bottom };
   })();
+  // F-27: 자유 배치 미리보기 — 가장자리·이웃 제품에 맞춰 붙인 자리
+  const ghost = (() => {
+    if (props.placementMode !== 'free' || !hovering) return null;
+    const area = effectiveArea(props.config.panelW, props.config.panelH, margins);
+    const others = props.result.placements;
+    const onPart = others.some((o) => panelPoint.x >= o.x && panelPoint.x <= o.x + o.w && panelPoint.y >= o.y && panelPoint.y <= o.y + o.h);
+    if (onPart) return null;
+    const spot = snapFreePart(panelPoint, !!props.freeRotated, props.config.partW, props.config.partH, props.config.gap, area, props.config.keepOuts ?? [], others);
+    const rect = freePartRect(spot ?? { x: Math.floor(panelPoint.x), y: Math.floor(panelPoint.y), rotated: !!props.freeRotated }, props.config.partW, props.config.partH);
+    return { ...rect, ok: !!spot };
+  })();
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    renderLayout({ canvas: canvasRef.current, ...props, view, mousePoint: hovering ? props.mousePoint : null });
+    renderLayout({ canvas: canvasRef.current, ...props, view, mousePoint: hovering ? props.mousePoint : null, ghost });
     props.onCanvasReady(canvasRef.current);
-  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering, view]);
+  }, [props.config, props.result, props.zoom, props.placementMode, props.mousePoint, props.theme, hovering, view, props.freeRotated]);
 
   const fitView = () => {
     props.onZoomChange(1);
@@ -89,6 +106,7 @@ export function CanvasView(props: Props) {
         onMouseDown={(event) => {
           if (!viewportRef.current || event.button !== 0) return;
           setIsPanning(true);
+          downAt.current = { x: event.clientX, y: event.clientY };
           panStart.current = { x: event.clientX, y: event.clientY, left: viewportRef.current.scrollLeft, top: viewportRef.current.scrollTop };
         }}
         onMouseMove={(event) => {
@@ -103,7 +121,12 @@ export function CanvasView(props: Props) {
           props.onMousePointChange({ x: event.clientX - rect.left, y: event.clientY - rect.top });
         }}
         onMouseEnter={() => setHovering(true)}
-        onMouseUp={() => setIsPanning(false)}
+        onMouseUp={(event) => {
+          setIsPanning(false);
+          // 자유 배치: 끌지 않고 누르면 그 자리에 놓거나(빈 곳) 지움(제품 위)
+          const moved = Math.abs(event.clientX - downAt.current.x) + Math.abs(event.clientY - downAt.current.y);
+          if (props.placementMode === 'free' && moved < 5 && props.onFreeClick) props.onFreeClick(panelPoint);
+        }}
         onMouseLeave={() => {
           setIsPanning(false);
           setHovering(false);
@@ -133,13 +156,16 @@ export function CanvasView(props: Props) {
           </label>
           <button className="icon-button" title="확대" aria-label="확대" onClick={() => props.onZoomChange(props.zoom + 0.1)}><Plus size={16} /></button>
         </div>
-        <div className="segmented">
-          <button className={`button ${props.placementMode === 'auto' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('auto')}>자동</button>
-          <button className={`button ${props.placementMode === 'manual' ? 'active' : ''}`} onClick={() => props.onPlacementModeChange('manual')}>
-            <Move size={14} />
-            수동
-          </button>
-        </div>
+        <label className="mode-select">
+          <Move size={14} aria-hidden="true" />
+          <span className="sr-only">캔버스 배열 방식</span>
+          <select className="select compact" value={props.placementMode} onChange={(event) => props.onPlacementModeChange(event.target.value as PlacementMode)}>
+            <option value="auto">자동</option>
+            <option value="manual">수동</option>
+            <option value="free">자유</option>
+            <option value="mix">혼합</option>
+          </select>
+        </label>
         <div className="legend-toggle">
           <button className={`button ${legendOpen ? 'active' : ''}`} aria-expanded={legendOpen} onClick={() => setLegendOpen((open) => !open)}>
             <Layers size={14} />
@@ -155,7 +181,12 @@ export function CanvasView(props: Props) {
       <div className="statusbar">
         <span>Zoom {Math.round(props.zoom * 100)}%</span>
         <span>좌표 {hovering ? `${formatLength(panelPoint.x, props.config.unit, { compact: true })}, ${formatLength(panelPoint.y, props.config.unit, { compact: true })}` : '—'}</span>
-        <span>{props.result.status === 'impossible' && props.result.fit.count === 0 ? '배치 불가' : `${props.result.fit.cols} x ${props.result.fit.rows}`} · {formatLength(props.result.usedW, props.config.unit)} x {formatLength(props.result.usedH, props.config.unit)}</span>
+        <span>{props.result.status === 'impossible' && props.result.fit.count === 0 ? '배치 불가' : props.result.layoutLabel} · {formatLength(props.result.usedW, props.config.unit)} x {formatLength(props.result.usedH, props.config.unit)}</span>
+        {props.placementMode === 'free' && hovering && (
+          <span className={ghost?.ok ? 'preview-ok' : ghost ? 'preview-ng' : undefined}>
+            {ghost ? (ghost.ok ? '누르면 여기에 놓기' : '여기에는 놓을 수 없음') : '누르면 이 제품 지우기'}
+          </span>
+        )}
         {preview && (
           <span className={preview.ok ? 'preview-ok' : 'preview-ng'}>
             {preview.ok

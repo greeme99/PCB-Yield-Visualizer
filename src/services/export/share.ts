@@ -146,7 +146,7 @@ export function toResultCsv(setup: SharedSetup, result: YieldResult, guide: Opti
     ['입력', '배열 방식', placementMode === 'manual' ? `수동 ${config.manualCols} x ${config.manualRows}` : '자동'],
     ['결과', '판정', { ok: '정상 계산', warning: '주의 필요', impossible: '배치 불가' }[result.status]],
     ['결과', '총 수량 (PCS)', result.fit.count],
-    ['결과', '배열', `${result.fit.cols} x ${result.fit.rows}`],
+    ['결과', '배열', result.layoutLabel],
     ['결과', '회전', result.isRotated ? '90도' : '정방향'],
     ['결과', '단순 수율 (%)', impossible ? '' : result.efficiency.toFixed(1)],
     ['결과', '실공정 수율 (%)', impossible ? '' : result.processEfficiency.toFixed(1)],

@@ -22,6 +22,13 @@ const pct = (r: YieldResult) => (r.status === 'impossible' ? '—' : `${r.effici
 const pctProcess = (r: YieldResult) => (r.status === 'impossible' ? '—' : `${r.processEfficiency.toFixed(1)}%`);
 const signed = (n: number, digits = 0) => (n > 0 ? `+${n.toFixed(digits)}` : n.toFixed(digits));
 
+function modeText(c: PanelConfig, mode: PlacementMode) {
+  if (mode === 'manual') return `수동 ${c.manualCols} x ${c.manualRows}`;
+  if (mode === 'free') return `자유 배치 ${c.freeParts.length}장`;
+  if (mode === 'mix') return `혼합 ${c.mixItems.length}종`;
+  return '자동';
+}
+
 function panelText(c: PanelConfig) {
   return `${formatLength(c.panelW, c.unit, { compact: true })} x ${formatLength(c.panelH, c.unit, { compact: true })}`;
 }
@@ -89,12 +96,12 @@ function CompareTable({
     ['제품', `${formatLength(ca.partW, ca.unit, { compact: true })} x ${formatLength(ca.partH, ca.unit, { compact: true })}`, `${formatLength(cb.partW, cb.unit, { compact: true })} x ${formatLength(cb.partH, cb.unit, { compact: true })}`, ''],
     ['외곽 여백', marginText(ca), marginText(cb), ''],
     ['GAP', formatLength(ca.gap, ca.unit, { compact: true }), formatLength(cb.gap, cb.unit, { compact: true }), ''],
-    ['배열 방식', a.placementMode === 'manual' ? `수동 ${ca.manualCols} x ${ca.manualRows}` : '자동', current.placementMode === 'manual' ? `수동 ${cb.manualCols} x ${cb.manualRows}` : '자동', ''],
+    ['배열 방식', modeText(ca, a.placementMode), modeText(cb, current.placementMode), ''],
     ['회전', ra.isRotated ? '90도' : '정방향', rb.isRotated ? '90도' : '정방향', ''],
     ['총 수량', `${ra.fit.count} PCS`, `${rb.fit.count} PCS`, signed(rb.fit.count - ra.fit.count)],
     ['단순 수율', pct(ra), pct(rb), both ? `${signed(rb.efficiency - ra.efficiency, 1)}%p` : '—'],
     ['실공정 수율', pctProcess(ra), pctProcess(rb), both ? `${signed(rb.processEfficiency - ra.processEfficiency, 1)}%p` : '—'],
-    ['배열', `${ra.fit.cols} x ${ra.fit.rows}`, `${rb.fit.cols} x ${rb.fit.rows}`, ''],
+    ['배열', ra.layoutLabel, rb.layoutLabel, ''],
     ['남은 가로/세로', remainText(ca, ra), remainText(cb, rb), '']
   ];
   return (

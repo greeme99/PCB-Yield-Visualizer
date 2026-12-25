@@ -12,6 +12,8 @@ export interface RenderOptions {
   placementMode: PlacementMode;
   /** 마우스가 캔버스 위에 있을 때만 값이 있음 */
   mousePoint: { x: number; y: number } | null;
+  /** 자유 배치: 마우스 위치에 놓일 제품(원판 mm). ok=false면 놓을 수 없음 */
+  ghost?: { x: number; y: number; w: number; h: number; ok: boolean } | null;
   theme: ThemeMode;
 }
 
@@ -123,6 +125,16 @@ function drawArrowDimension(
 // 원판 둘레 여유(치수선·라벨 자리). 한쪽 100px면 가장 바깥 치수 라벨(84 + 11px)까지 들어감
 const PADDING = 200;
 
+/** 혼합 배치 제품별 색(채우기, 테두리) — 결과 표의 색 견본과 같은 순서 */
+const MIX_COLORS: [string, string][] = [
+  ['rgba(37, 99, 235, 0.78)', 'rgba(30, 64, 175, 0.95)'],
+  ['rgba(217, 119, 6, 0.8)', 'rgba(146, 64, 14, 0.95)'],
+  ['rgba(5, 150, 105, 0.8)', 'rgba(6, 95, 70, 0.95)'],
+  ['rgba(147, 51, 234, 0.75)', 'rgba(88, 28, 135, 0.95)'],
+  ['rgba(219, 39, 119, 0.75)', 'rgba(131, 24, 67, 0.95)'],
+  ['rgba(8, 145, 178, 0.8)', 'rgba(21, 94, 117, 0.95)']
+];
+
 /** 캔버스를 그릴 화면 영역 크기. 없으면 예전 기준(880 x 760)을 씀 */
 export interface ViewSize {
   width: number;
@@ -144,7 +156,7 @@ export function canvasToPanelMm(config: PanelConfig, zoom: number, point: { x: n
   return { x: (point.x - PADDING / 2) / scale, y: (point.y - PADDING / 2) / scale };
 }
 
-export function renderLayout({ canvas, config, result, zoom, placementMode, mousePoint, theme, view }: RenderOptions) {
+export function renderLayout({ canvas, config, result, zoom, placementMode, mousePoint, theme, view, ghost }: RenderOptions) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
@@ -210,14 +222,64 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
   ctx.strokeStyle = hasOverflow
     ? '#b91c1c'
     : isDark ? 'rgba(45, 179, 145, 0.95)' : 'rgba(30, 64, 175, 0.9)';
-  for (let row = 0; row < result.fit.rows; row += 1) {
-    for (let col = 0; col < result.fit.cols; col += 1) {
-      const x = ux + col * (result.fit.partW + config.gap) * scale;
-      const y = uy + row * (result.fit.partH + config.gap) * scale;
-      ctx.fillRect(x, y, result.fit.partW * scale, result.fit.partH * scale);
-      ctx.strokeRect(x, y, result.fit.partW * scale, result.fit.partH * scale);
+  // 놓인 제품(금지구역에 걸린 칸은 이미 빠져 있음). 혼합 배치는 제품마다 색, 자유 배치의 잘못 놓인 제품은 빨강
+  const baseFill = ctx.fillStyle;
+  const baseStroke = ctx.strokeStyle;
+  for (const p of result.placements) {
+    if (p.invalid) {
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.72)';
+      ctx.strokeStyle = '#b91c1c';
+    } else if (p.item !== undefined) {
+      const [fill, stroke] = MIX_COLORS[p.item % MIX_COLORS.length];
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+    } else {
+      ctx.fillStyle = baseFill;
+      ctx.strokeStyle = baseStroke;
     }
+    ctx.fillRect(px + p.x * scale, py + p.y * scale, p.w * scale, p.h * scale);
+    ctx.strokeRect(px + p.x * scale, py + p.y * scale, p.w * scale, p.h * scale);
   }
+
+  // 금지구역: 빗금 사각형
+  for (const k of config.keepOuts ?? []) {
+    const kx = px + k.x * scale;
+    const ky = py + k.y * scale;
+    const kw = k.w * scale;
+    const kh = k.h * scale;
+    ctx.save();
+    ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(71, 85, 105, 0.25)';
+    ctx.fillRect(kx, ky, kw, kh);
+    ctx.beginPath();
+    ctx.rect(kx, ky, kw, kh);
+    ctx.clip();
+    ctx.strokeStyle = isDark ? '#e2e8f0' : '#334155';
+    ctx.lineWidth = 1;
+    for (let d = -kh; d < kw; d += 7) {
+      ctx.moveTo(kx + d, ky + kh);
+      ctx.lineTo(kx + d + kh, ky);
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = isDark ? '#e2e8f0' : '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(kx, ky, kw, kh);
+    ctx.restore();
+  }
+
+  // 자유 배치 미리보기
+  if (ghost) {
+    ctx.save();
+    ctx.fillStyle = ghost.ok ? 'rgba(22, 163, 74, 0.25)' : 'rgba(220, 38, 38, 0.2)';
+    ctx.strokeStyle = ghost.ok ? '#15803d' : '#b91c1c';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.fillRect(px + ghost.x * scale, py + ghost.y * scale, ghost.w * scale, ghost.h * scale);
+    ctx.strokeRect(px + ghost.x * scale, py + ghost.y * scale, ghost.w * scale, ghost.h * scale);
+    ctx.restore();
+  }
+  const gridMode = placementMode === 'auto' || placementMode === 'manual';
 
   // 캔버스 콜아웃: 수동 배열이 유효영역을 넘친 양을 바로 옆에 표시
   if (hasOverflow) {
@@ -252,7 +314,7 @@ export function renderLayout({ canvas, config, result, zoom, placementMode, mous
     ctx.setLineDash([]);
   }
 
-  if (result.fit.count > 0) {
+  if (gridMode && result.fit.count > 0) {
     // 좁은 화면(모바일)에서 제품이 작게 그려지면 치수 라벨끼리 겹치므로, 라벨이 들어갈 크기일 때만 표시
     const roomy = result.fit.partW * scale >= 70 && result.fit.partH * scale >= 70;
     if (roomy) {

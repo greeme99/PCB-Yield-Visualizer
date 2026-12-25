@@ -10,7 +10,7 @@ import type { PanelConfig, PlacementMode, YieldResult } from './types';
 export function applyValidation(result: YieldResult, issues: ValidationIssue[]): YieldResult {
   if (hasBlockingIssue(issues)) {
     const fit = { ...result.fit, cols: 0, rows: 0, count: 0 };
-    return { ...result, fit, usedW: 0, usedH: 0, remainingW: 0, remainingH: 0, overflowW: 0, overflowH: 0, efficiency: 0, processEfficiency: 0, status: 'impossible' };
+    return { ...result, fit, placements: [], layoutLabel: '—', usedW: 0, usedH: 0, remainingW: 0, remainingH: 0, overflowW: 0, overflowH: 0, efficiency: 0, processEfficiency: 0, status: 'impossible' };
   }
   if (result.status === 'ok' && issues.some((issue) => issue.severity === 'warning')) {
     return { ...result, status: 'warning' };
