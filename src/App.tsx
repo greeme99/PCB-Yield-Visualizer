@@ -7,6 +7,10 @@ import { HelpDialog } from './components/layout/HelpDialog';
 import { SidePanelTabs, type SideTab } from './components/layout/SidePanelTabs';
 import { StatusStrip } from './components/layout/StatusStrip';
 import { Glossary } from './components/results/Glossary';
+import { ManualPage } from './components/guides/ManualPage';
+import { PlaybookPage } from './components/guides/PlaybookPage';
+import { DEFAULT_CONFIG } from './features/yield-calc/calculate';
+import type { PlaybookScenario } from './guides/playbooks';
 import { HistoryPresetPanel } from './components/results/HistoryPresetPanel';
 import { ResultSummary } from './components/results/ResultSummary';
 import { calculateOptimizationGuide, calculateYield } from './features/yield-calc/calculate';
@@ -38,6 +42,35 @@ export function App() {
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('guide');
+  // 상단 메뉴: 분석 / 플레이북 / 사용설명서 (주소 #playbook, #manual 과 동기화)
+  const [view, setView] = useState<AppView>(() => viewFromHash());
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const changeView = (next: AppView) => {
+    setView(next);
+    const hash = next === 'analysis' ? '' : `#${next}`;
+    if (window.location.hash !== hash) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+    window.scrollTo(0, 0);
+  };
+  /** 가이드의 메뉴 경로 링크: 분석 화면으로 가서 해당 요소에 포커스(탭이면 선택) */
+  const goTo = (focus?: string) => {
+    changeView('analysis');
+    if (!focus) return;
+    window.setTimeout(() => {
+      const el = document.getElementById(focus);
+      if (!el) return;
+      if (el.getAttribute('role') === 'tab') el.click();
+      el.scrollIntoView({ block: 'center' });
+      el.focus();
+    }, 50);
+  };
+  const openDemo = (scenario: PlaybookScenario) => {
+    applyConfig({ ...DEFAULT_CONFIG, ...scenario.demo.config }, scenario.demo.placementMode ?? 'auto');
+    goTo(scenario.path[scenario.path.length - 1]?.focus ?? scenario.path[0]?.focus);
+  };
   const issues = useMemo(() => validateConfig(config), [config]);
   const blocked = hasBlockingIssue(issues);
   // D-01: 입력 오류가 있으면 계산 결과를 쓰지 않고 '배치 불가'로 처리
@@ -63,9 +96,14 @@ export function App() {
         isRotated={result.isRotated}
         theme={theme}
         onThemeChange={setTheme}
+        view={view}
+        onViewChange={changeView}
         onHelp={() => setHelpOpen(true)}
         onExport={() => downloadCanvasPng(canvasRef.current)}
       />
+      {view === 'playbook' && <PlaybookPage onOpenDemo={openDemo} onGo={goTo} />}
+      {view === 'manual' && <ManualPage onGo={goTo} />}
+      {view === 'analysis' && <>
       <StatusStrip config={config} result={result} />
       {/* 3단 레이아웃: 입력(왼쪽) · 캔버스(가운데) · 판정 패널(오른쪽) */}
       <main className="layout-grid">
@@ -106,9 +144,17 @@ export function App() {
           </SidePanelTabs>
         </aside>
       </main>
+      </>}
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
+}
+
+export type AppView = 'analysis' | 'playbook' | 'manual';
+
+function viewFromHash(): AppView {
+  const hash = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
+  return hash === 'playbook' || hash === 'manual' ? hash : 'analysis';
 }
 
 function applyValidation(result: YieldResult, issues: ValidationIssue[]): YieldResult {
