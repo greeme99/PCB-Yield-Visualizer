@@ -62,6 +62,15 @@ export function CanvasView(props: Props) {
       <div
         className="canvas-viewport"
         ref={viewportRef}
+        tabIndex={0}
+        role="region"
+        aria-label="패널 배치 캔버스"
+        onKeyDown={(event) => {
+          // 키보드로도 확대·축소(+, -)와 100% 복귀(0)
+          if (event.key === '+' || event.key === '=') props.onZoomChange(props.zoom + 0.1);
+          if (event.key === '-') props.onZoomChange(props.zoom - 0.1);
+          if (event.key === '0') props.onZoomChange(1);
+        }}
         onWheel={(event) => {
           event.preventDefault();
           props.onZoomChange(props.zoom + (event.deltaY < 0 ? 0.1 : -0.1));

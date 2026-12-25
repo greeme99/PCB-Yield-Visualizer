@@ -1,0 +1,54 @@
+name: Post-deploy Smoke
+
+# 배포 품질 게이트 ③: Pages 배포가 끝나면 실제 사이트에서 핵심 시나리오(@smoke)를 다시 실행
+on:
+  workflow_run:
+    workflows: ["Deploy GitHub Pages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04  # Playwright 현재 버전은 ubuntu 26.04 미지원
+    env:
+      E2E_BASE_URL: https://greeme99.github.io/PCB-Yield-Visualizer/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for the new build to be served
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "$E2E_BASE_URL" >/dev/null; then exit 0; fi
+            sleep 15
+          done
+          echo "site did not respond" && exit 1
+
+      - name: Run smoke scenarios on the live site
+        run: npx playwright test --grep @smoke
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: playwright-report/
+          retention-days: 14

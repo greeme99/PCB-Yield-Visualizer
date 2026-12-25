@@ -12,6 +12,8 @@
   --warning: #b45309;
   --danger: #b91c1c;
   --canvas: #f8fafc;
+  /* 강조색 배경 위 글자색 */
+  --on-accent: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -26,6 +28,8 @@
   --warning: #fbbf24;
   --danger: #f87171;
   --canvas: #0b1120;
+  /* 다크 테마 강조색(밝은 파랑) 위에서는 어두운 글자로 대비 확보 */
+  --on-accent: #0b1120;
 }
 
 [data-theme='blueGray'] {
@@ -204,7 +208,7 @@ button, input, select {
 .button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .icon-button {
@@ -228,7 +232,7 @@ button, input, select {
 
 .segmented .button.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .stable-segmented {
@@ -616,7 +620,7 @@ button, input, select {
 
 .tab.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .tab:focus-visible {
